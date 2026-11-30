@@ -265,10 +265,13 @@ const SETNAME={all:'all 129 tasks',v112:'the 112 gradeable tasks',v47:'the 47 st
 const RUN={};D.runs.forEach(r=>RUN[r.name]=r);
 const WIDE=new Set(D.wide_runs);
 // A task's trace in the LLM visualizer (scripts/viz.sh serves viz/<run>/<task>__PASS|FAIL.jsonl); '' when the run has no converted trace of it.
-const VIZ=D.viz_url||`http://${location.protocol==='file:'||!location.hostname?'127.0.0.1':location.hostname}:8765`;
-// traces live on the local machine only: on a hosted copy (e.g. GitHub Pages) the trace links are left out
+// Opened from disk or localhost: the local visualizer on port 8765 has every run. On a hosted copy (GitHub Pages)
+// only the runs listed in ../trace_viewer/traces/manifest.json are linked, to the static viewer published there.
 const LOCALPAGE=location.protocol==='file:'||['','localhost','127.0.0.1'].includes(location.hostname)||!!D.viz_url;
-const hasTrace=(run,t)=>LOCALPAGE&&!!run&&!!run.viz&&'PF'.includes(run.viz[TI[t]]||' ')&&run.viz[TI[t]]!==' ';
+const VIZ=D.viz_url||(LOCALPAGE?`http://${location.protocol==='file:'||!location.hostname?'127.0.0.1':location.hostname}:8765`:'../trace_viewer');
+let PUBVIZ=null;
+if(!LOCALPAGE)fetch('../trace_viewer/traces/manifest.json').then(r=>r.ok?r.json():[]).then(l=>{PUBVIZ=new Set(l.map(f=>f.split('/')[0]));if(PUBVIZ.size&&state.tab!=='kb')render()}).catch(()=>{});
+const hasTrace=(run,t)=>(LOCALPAGE||!!PUBVIZ&&PUBVIZ.has(run?.name))&&!!run&&!!run.viz&&'PF'.includes(run.viz[TI[t]]||' ')&&run.viz[TI[t]]!==' ';
 function traceUrl(run,t){return hasTrace(run,t)?`${VIZ}/?trace=${encodeURIComponent(run.name+'/'+t+'__'+(run.viz[TI[t]]==='P'?'PASS':'FAIL')+'.jsonl')}`:''}
 const traceLink=(run,t,text,cls)=>{const u=traceUrl(run,t);return u?`<a class="${cls||'tr'}" href="${u}" target=_blank rel=noopener title="Open the trace of ${esc(t)} in ${esc(run.name)} in the LLM visualizer (new tab)">${text}</a>`:''};
 const HASJUDGE=Object.values(D.nature.t).some(r=>r[NI.judge_explains]!=='');

@@ -16,3 +16,10 @@ The MIT license in `LICENSE` covers this repository's own code, prompts and docu
   brotlicffi, cffi, decorator, dirty-equals, executing, httpbin, inline-snapshot, orjson, Pygments,
   python-multipart, six, ujson), each under its own license. They supply test dependencies the shipped task
   wheels lack; `local_env/extras.json` gives the reason for each.
+- **`trace_viewer/`**: a copy of the frontend of [LLM Visualizer](https://github.com/Magicyu93/LLM-visualizer)
+  (same author as this repository), plus `static-shim.js`, which replays traces without its server. The files in
+  `trace_viewer/vendor/` keep their own licenses: Preact (MIT), htm (Apache 2.0), marked (MIT) and DOMPurify
+  (Apache 2.0 or MPL 2.0).
+- **`trace_viewer/traces/`**: agent traces of 10 runs. They quote issue statements and code from the open-source
+  repositories the tasks come from (FastAPI, Rich, Requests, HTTPX), under those projects' licenses (MIT, Apache
+  2.0, BSD).
