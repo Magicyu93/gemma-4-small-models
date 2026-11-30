@@ -13,12 +13,43 @@ run (two runs of the same build can differ by 5). Only one change moved that: ru
 the competition's hidden tasks, which come from other repositories, the best E4B entry scored 0.08 and the
 two-attempt design with the 31B model 0.10. Most of the value here is in the negative results and the tooling.
 
+## Explore the results: the run summary page
+
+**[Open the run summary](https://magicyu93.github.io/gemma-4-small-models/results/run_summary.html)**: one self-contained page with all 171 evaluation runs (full, smoke and Kaggle-notebook runs), each scored task by
+task, and the project's knowledge base. Every number in this README can be checked there.
+
+[![The Runs view: every full run on the 112 gradeable tasks, sorted by tasks resolved, with where the other tasks failed](docs/img/run_summary_runs.png)](https://magicyu93.github.io/gemma-4-small-models/results/run_summary.html#tab=runs&set=v112&group=fixed)
+
+It answers three kinds of question:
+
+- **How do the builds compare?** [Runs](https://magicyu93.github.io/gemma-4-small-models/results/run_summary.html#tab=runs&set=v112&group=fixed) lists every run with tasks
+  resolved and the pipeline stage where each failed task stopped. Click a column to sort. The other tabs break that
+  down by [task property](https://magicyu93.github.io/gemma-4-small-models/results/run_summary.html#tab=task&set=v112&group=fixed) (is the issue clearly explained? does it give an
+  example?), by stage ([localization](https://magicyu93.github.io/gemma-4-small-models/results/run_summary.html#tab=loc&set=v112&group=fixed),
+  [edit](https://magicyu93.github.io/gemma-4-small-models/results/run_summary.html#tab=edit&set=v112&group=fixed), [validation](https://magicyu93.github.io/gemma-4-small-models/results/run_summary.html#tab=val&set=v112&group=fixed)),
+  [failure type](https://magicyu93.github.io/gemma-4-small-models/results/run_summary.html#tab=fail&set=v112&group=fixed) and [time and tool calls](https://magicyu93.github.io/gemma-4-small-models/results/run_summary.html#tab=budget&set=v112&group=fixed).
+- **What did one run do on each task?** [Overview](https://magicyu93.github.io/gemma-4-small-models/results/run_summary.html#tab=overview&set=v112&run=v24i6_e4b_fixed129_r4&cmp=v16_a4_e4b_fixed129)
+  compares two runs, here the final two-attempt agent against the best single agent;
+  [Run detail](https://magicyu93.github.io/gemma-4-small-models/results/run_summary.html#tab=detail&set=v112&run=v24i6_e4b_fixed129_r4) has one filterable row per task.
+  [Tasks × runs](https://magicyu93.github.io/gemma-4-small-models/results/run_summary.html#tab=matrix&set=v112&group=fixed) shows which tasks each run solved, so you can see which
+  tasks are easy, which are luck and which no build ever solves.
+- **What was learned?** [Knowledge base](https://magicyu93.github.io/gemma-4-small-models/results/run_summary.html#tab=kb): 97 entries (facts, rules, experiments that worked, had
+  no effect or were dead ends), each with its evidence. Scores in the text are counted live from the runs.
+
+| Two runs compared | Tasks × runs | Knowledge base |
+|---|---|---|
+| [![Overview of the final agent v24i6 against v16_a4](docs/img/run_summary_overview.png)](https://magicyu93.github.io/gemma-4-small-models/results/run_summary.html#tab=overview&set=v112&run=v24i6_e4b_fixed129_r4&cmp=v16_a4_e4b_fixed129) | [![Tasks x runs matrix](docs/img/run_summary_matrix.png)](https://magicyu93.github.io/gemma-4-small-models/results/run_summary.html#tab=matrix&set=v112&group=fixed) | [![Knowledge base tab](docs/img/run_summary_kb.png)](https://magicyu93.github.io/gemma-4-small-models/results/run_summary.html#tab=kb) |
+
+The **Tasks** switch at the top changes which tasks every number counts: valid 112, valid 47 (gradeable in the stock
+sandbox), the 50 tasks of the Kaggle-notebook runs, or all 129. Agent traces are not published, so the trace links
+of the local page are left out.
+
 ## Results
 
 Local numbers are on **valid 112**: the public tasks whose reference patch passes and empty patch fails once test
 dependencies are corrected (`task_lists/gradeable_correct_deps.txt`), run in that corrected ("fixed") environment.
-Every run with its per-task results is in [`results/run_summary.html`](results/run_summary.html) (download it and
-open it in a browser).
+Every run with its per-task results is on the [run summary page](https://magicyu93.github.io/gemma-4-small-models/results/run_summary.html)
+([`results/run_summary.html`](results/run_summary.html) in the repository).
 
 | Build | Design | Local, valid 112 | Kaggle public leaderboard (58 hidden tasks) |
 |---|---|---|---|
@@ -48,13 +79,13 @@ tasks: v24i5 with 31B 15/50 and with E4B 7/50; igor_v2 with 31B 15/50.
 - **`anysandbox`:** the scripts work out their paths from the environment, because Kaggle scores in a no-Docker
   sandbox that rewrites `/workspace` only inside shell command lines, not inside scripts.
 
-Diagrams of the harness and of one task's life: [`docs/harness_map.html`](docs/harness_map.html),
-[`docs/agent_flow.html`](docs/agent_flow.html).
+Diagrams of the harness and of one task's life: [harness map](https://magicyu93.github.io/gemma-4-small-models/docs/harness_map.html),
+[agent flow](https://magicyu93.github.io/gemma-4-small-models/docs/agent_flow.html).
 
 ## What I learned
 
-The full lab notebook is [`docs/knowledge_base.md`](docs/knowledge_base.md) (also the Knowledge base tab of the run
-summary). The findings most likely to be useful elsewhere:
+The full lab notebook is [`docs/knowledge_base.md`](docs/knowledge_base.md), easier to read as the
+[Knowledge base tab](https://magicyu93.github.io/gemma-4-small-models/results/run_summary.html#tab=kb) of the run summary. The findings most likely to be useful elsewhere:
 
 1. **A plateau across designs.** One agent, planner + executor pipelines, reviewers, todo lists, restarts: all average
    12-17 of 112. Two runs of the same build differ by up to 5 tasks, so compare replicates, not single runs.
@@ -112,7 +143,7 @@ More on the local setup (what is official and what is local, phase statistics, t
 | `scripts/` | `serve.py`, `eval.sh` (stock env), `eval_fixed.sh` (fixed env), `eval/` (run summary, stage metrics, replay rig), `local_env/` (builds the fixed env), and one folder per study (`v16` ... `v31b`, `task_validity`, `layout`, `ood`) |
 | `docs/` | knowledge base, study write-ups, harness diagrams |
 | `task_lists/` | task sets: valid 112, valid 47, the 50-task Kaggle-notebook set, and others |
-| `results/` | `run_summary.html` plus each run's `task_results.jsonl` and `summary.json` (traces are not included) |
+| `results/` | `run_summary.html` ([live](https://magicyu93.github.io/gemma-4-small-models/results/run_summary.html)) plus each run's `task_results.jsonl` and `summary.json` (traces are not included) |
 | `local_env/` | the dependency corrections for local grading (`extras.json`, extra wheels) |
 
 ## A note on the docs
