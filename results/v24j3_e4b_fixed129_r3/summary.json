@@ -1,0 +1,14 @@
+{
+ "tasks": 129,
+ "resolved": 17,
+ "errors": 26,
+ "gradeable_correct_deps": {
+  "tasks": 112,
+  "resolved": 17
+ },
+ "valid47": {
+  "tasks": 47,
+  "resolved": 6
+ },
+ "env": "local_env/envs (corrected dependencies, scripts/eval_fixed.sh)"
+}

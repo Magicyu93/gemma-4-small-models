@@ -1,0 +1,10 @@
+# v13 execute loop: reruns the executor when it ends its turn with text before the check passes. There is no
+# exit_loop/escalate tool in the registry, so every round runs; once exec_status starts with PASS the executor
+# answers PASS at once (see executor.md), so a finished loop costs one short model call per remaining round.
+# The tool-call budget and the time limit end the task from outside, whatever round it is in.
+name: execute_loop
+agent_class: LoopAgent
+description: Runs the executor until the check passes or the rounds are used up.
+max_iterations: 6   # sanity 2026-11-20: 3 rounds were used up in ~40 s by text replies (```json edits)
+sub_agents:
+  - config_path: executor.yaml

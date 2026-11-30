@@ -1,0 +1,14 @@
+# Independent reviewer, called by the coder as the `reviewer` tool (AgentTool, fresh session per call).
+# It is the only agent with submit_patch. Per review: verify (1 call), the coder's check or the issue's
+# example (1), optionally one more run (1), submit_patch on PASS, then a text verdict.
+name: reviewer
+description: "Independent reviewer and the only way to submit. Call it when your check shows TODO: CLEAR. It checks your diff, submits it if it works, and answers REVIEW: PASS (submitted), FAIL with ISSUE lines, or REFUSED. request: what you changed in which file and function, then 'check:' and one shell command that shows the fix works."
+model: gemma-4-e4b-it-qat-w4a16-ct
+instruction: !include reviewer.md
+tools:
+  - run_command
+  - read_file
+  - submit_patch
+skills:
+  - skills/verify
+generate_content_config: !include reviewer_sampling.yaml

@@ -1,0 +1,7 @@
+# v24: the attempts run at the same time, each in its own branch (they do not see each other's history).
+name: attempts
+agent_class: ParallelAgent
+description: Several attempts to fix the issue at the same time, each in its own copy of the repository.
+sub_agents:
+  - config_path: attempt_1.yaml
+  - config_path: attempt_2.yaml

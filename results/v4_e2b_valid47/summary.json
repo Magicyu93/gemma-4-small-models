@@ -1,0 +1,18 @@
+{
+  "total_tasks": 47,
+  "resolved": 4,
+  "resolution_rate": 0.0851,
+  "by_repo": {
+    "fastapi/fastapi": {
+      "total": 9,
+      "resolved": 0,
+      "rate": 0.0
+    },
+    "Textualize/rich": {
+      "total": 38,
+      "resolved": 4,
+      "rate": 0.10526315789473684
+    }
+  },
+  "errors": 4
+}

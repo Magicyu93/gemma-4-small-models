@@ -1,0 +1,59 @@
+# 2026-11-19 (text replies): verify.py/check.py's EMPTY patch problem now says code written in a reply is never
+#   applied, only edit_file changes a file, and an empty patch scores 0 (v12 smoke: the coder submitted an empty
+#   patch, believing its ```json edit had been applied).
+# 2026-11-19 (both v11 and v12): (1) full-suite gate: check.py/verify.py run the whole tests/ folder and report
+#   only tests that fail with the change but not on a clean copy of HEAD (cached once per task, new failures re-run
+#   once for flakiness; falls back to the closest test files when the suite takes over 75 s). (2) skill names = script
+#   names: locate -> find (scripts/find.py), verify -> check (scripts/check.py); v11 keeps verify only for the
+#   reviewer (scripts/verify.py). Smoke (5 tasks each): the first find.py call omitted skill_name in 10/10 tasks, and
+#   every wrong guess came from the script name (finder, check); prompts now say "skill_name is always the script's
+#   file name without .py" next to each call.
+# v11 (2026-11-18): v10 (16/129) plus a locate skill. In v10, 36 failed tasks edited only files the upstream fix
+# does not touch. skills/locate/scripts/find.py ranks the repository's source files for 2-8 names from the issue
+# (BM25 over identifier words, + bonus for def/class of an exact name, docs/examples x0.3) and prints line
+# numbers. Offline on the 129 snapshots, with the issue's code identifiers as names, the upstream fix's file is
+# 1st in 58/128, top 3 in 82/128, top 5 in 90/128; it was in the top 5 for 21 of the 46 tasks where v10 edited
+# no right file. The first response calls it together with the todo heredoc (replacing the git grep template).
+# Also (v10 traces): 86 of 305 review requests said "check: python scripts/check.py", which the reviewer then ran
+# with run_command and got "can't open file" (43 tasks), so those reviews tested no behaviour. The coder prompt,
+# the reviewer's tool description and check.py's PASS line now say the check: command is python /tmp/repro.py or
+# a short python -c, never check.py; the reviewer ignores a check: that names check.py/verify.py and runs the
+# issue's example instead.
+# v10 (2026-11-18): v9 (16/129) with the mechanical waste found in its traces removed:
+# - no write_file (v9: 4 tasks overwrote a source file with a truncated copy; 10 failed writes to /tmp);
+# - read_file always with start_line/end_line from git grep -n (v9: 277 whole-file reads, which show only the
+#   first 150 lines; the model then typed old_string from memory: 339 old_string-not-found in 59 tasks);
+# - check.py only through run_skill_script, top-level arguments, no args field (v9: 182 run_command calls of
+#   the non-existent scripts/check.py, 139 skill calls wrapped in args and rejected);
+# - reviewer: answer line is one word (v9: 53 answers copied the template "SUBMITTED or NOT SUBMITTED"), and its
+#   submit_patch is a real function call (v9: 203 SUBMITTED answers without calling it).
+# v9 (2026-11-17): v8's loop (todo -> execute -> check -> independent review -> fix the review's issues),
+# with the lessons from the v7 and v8 traces:
+# - the reviewer sub-agent is named submit_patch (sub_agents/reviewer.yaml), so the coder's natural submit and
+#   the harness nudges run the review (v8: reviewer called in only 23/74 tasks, 44 ended "stopped");
+# - the todo list is a list of the issue's requirements, written in the first run_command together with the
+#   searches (v8: separate plan step, written in 17/74), and verify.py no longer refuses without it
+#   (v8: 28 of 42 verify runs REFUSED);
+# - no tool-call syntax and no copyable placeholder paths in any prompt (v7: the edit_file(filepath="...")
+#   example made E4B write keyword-style calls, 69 rejected, 11 tasks submitted an empty patch; v8: example
+#   names copied in 72/74 tasks; 179 of 246 coder pytest runs used the example file tests/test_mod.py, which
+#   does not exist), so the coder's check is now the verify skill's check.py, called with fixed arguments.
+# - the issue's example goes into /tmp/repro.py (heredoc) and the review request's check: runs that file
+#   (v8: 35 of 54 reviewer check commands errored, often a one-line python -c that could not hold the
+#   example, and the reviewer passed anyway); the reviewer is told to tell a broken command from a patch bug.
+name: swe_agent
+model: gemma-4-e4b-it-qat-w4a16-ct
+instruction: !include prompts/system.md
+tools:
+  - run_command
+  - read_file
+  - edit_file
+  - agent_tool:
+      config_path: sub_agents/reviewer.yaml
+      # false: the coder gets another model call right after the review. true would end the coder's
+      # run on the review result and cost a harness continuation nudge.
+      skip_summarization: false
+skills:
+  - skills/find     # v11: scripts/find.py ranks source files for names from the issue, with line numbers
+  - skills/check    # the coder runs scripts/check.py (fixed arguments, nothing to fill in); the reviewer's verify.py is its own skill
+generate_content_config: !include configs/sampling.yaml

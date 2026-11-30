@@ -1,0 +1,45 @@
+{
+  "_about": "Local-only corrections on top of competition_data/wheels. See docs/sandbox_env_and_verify_import.md. Every extra wheel in local_env/extra_wheels/ must have a reason here.",
+  "extra_wheels_reason": {
+    "inline_snapshot": "imported by hidden/existing fastapi tests, not shipped (20 tasks)",
+    "asttokens": "dependency of inline_snapshot",
+    "executing": "dependency of inline_snapshot",
+    "dirty_equals": "imported by fastapi tests, not shipped (4 tasks)",
+    "python_multipart": "fastapi form tests fail with 'Form data requires python-multipart', not shipped (11 tasks)",
+    "httpbin": "pytest-httpbin's httpbin fixture needs it, not shipped (requests tasks)",
+    "pygments": "rich render tests expect the Pygments of the task's era; only 2.20.0 and 2.21.0 are shipped",
+    "blinker": "Flask dependency of httpbin; requests tests fail with No module named 'blinker' (5 tasks)",
+    "ujson": "fastapi_14962: 'ujson must be installed to use UJSONResponse', not shipped",
+    "brotlicffi": "imported unguarded by httpbin 0.10.4 (httpbin/filters.py); requests tests fail with No module named 'brotlicffi'",
+    "cffi": "runtime of brotlicffi's compiled module",
+    "six": "imported unguarded by httpbin 0.10.4 (filters.py, helpers.py)",
+    "decorator": "imported unguarded by httpbin 0.10.4 (filters.py)",
+    "orjson": "fastapi_14964: 'orjson must be installed to use ORJSONResponse', not shipped"
+  },
+  "task_overrides": {
+    "rich_3064": {
+      "pygments": "2.15.1"
+    },
+    "rich_3130": {
+      "pygments": "2.15.1"
+    },
+    "rich_3296": {
+      "pygments": "2.18.0"
+    },
+    "rich_3469": {
+      "pygments": "2.18.0"
+    },
+    "rich_3782": {
+      "pygments": "2.19.1"
+    },
+    "rich_4070": {
+      "pygments": "2.19.1"
+    },
+    "rich_4079": {
+      "pygments": "2.20.0"
+    }
+  },
+  "images": {
+    "requests": "swebench-sandbox:official-httpbin"
+  }
+}

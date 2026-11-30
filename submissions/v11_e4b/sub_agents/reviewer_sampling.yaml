@@ -1,0 +1,9 @@
+# Reviewer sampling. Its session is fresh and short (instruction + verify output, ~3-6k tokens), so
+# replaying its own thoughts is cheap. Its time comes out of the coder's 8 minutes, so thinking is
+# capped lower than the coder's: the comparison of diff vs issue is the only real reasoning step.
+temperature: 0.2
+top_p: 0.95
+max_output_tokens: 2048
+thinking_config:
+  thinking_budget: 768
+  include_thoughts: true

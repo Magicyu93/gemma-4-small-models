@@ -1,0 +1,1 @@
+backend http://127.0.0.1:8001/v1  limits: --max-tool-calls 28 --max-turns 80 --max-time-minutes 8 --timeout-seconds 240

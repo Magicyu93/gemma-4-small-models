@@ -1,0 +1,8 @@
+# v17 (2026-11-22): v15 with thinking off (thinking_budget 0 -> adk_submission sends enable_thinking: false).
+# The test scout makes two fixed calls and copies their results: little thinking needed.
+temperature: 0.2
+top_p: 0.95
+max_output_tokens: 1536
+thinking_config:
+  thinking_budget: 0
+  include_thoughts: false

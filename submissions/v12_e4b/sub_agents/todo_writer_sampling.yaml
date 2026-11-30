@@ -1,0 +1,7 @@
+# A copy job: little thinking, short output (the heredoc is at most ~10 lines).
+temperature: 0.0
+top_p: 0.95
+max_output_tokens: 1024
+thinking_config:
+  thinking_budget: 128
+  include_thoughts: true

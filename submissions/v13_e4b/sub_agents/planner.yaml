@@ -1,0 +1,15 @@
+# v13 planner: turns the explorer's findings into executable todo items. It sees the explorer's searches, reads,
+# suite results and answer in the conversation. One run_command (heredoc) writes /tmp/todo.md, which check.py reads
+# to mark each item done from the diff; then a text answer with the same items is saved as `plan` (output_key) and
+# rendered into the executor's instruction. v12 used a separate todo_writer for the file; v13 folds it in here.
+# On a nudge-restart it sees its saved plan and repeats it without tools.
+name: planner
+model: gemma-4-e4b-it-qat-w4a16-ct
+description: Turns the findings into a todo list of executable edits and saves it to /tmp/todo.md.
+instruction: !include planner.md
+output_key: plan
+disallow_transfer_to_parent: true
+disallow_transfer_to_peers: true
+tools:
+  - run_command   # only to write /tmp/todo.md
+generate_content_config: !include sampling.yaml

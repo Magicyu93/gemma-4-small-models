@@ -1,0 +1,22 @@
+# v18 first agent: runs scripts/setup.py (installs search/view/tests/review; in a2 no suite run), then READY.
+# No shell or edit tool. Lessons from the smokes (docs/v18_plan.md):
+# - Named `setup` with thinking off, it sent skill_name `setup` (smoke 2: 8 of 16 calls; A4's single agent: `scripts`
+#   in 243/257); named `prepare` it sent `prepare` (smoke 5: 2/7 tasks). The model copies its own agent name into
+#   skill_name, so the two first agents are named `scripts` and `setup`, both real skills (alias skill `setup` has the
+#   same files): whichever name it copies works.
+# - Smoke 3 with thinking 2048 and a longer "don't work on the issue" prompt: it worked on the issue for all 8 min in
+#   2/7 tasks. Back to smoke 1's one-sentence prompt and thinking 0.
+# - include_contents none still passes the task message, and it wandered into the issue (smoke 1: up to 12 calls).
+# - After a nudge the SequentialAgent starts again from this agent: output_key + {prep_status?} = READY -> no call.
+name: scripts
+model: gemma-4-e4b-it-qat-w4a16-ct
+description: Installs the helper commands.
+instruction: !include prepare.md
+include_contents: none
+output_key: prep_status
+disallow_transfer_to_parent: true
+disallow_transfer_to_peers: true
+skills:
+  - skills/tools/scripts   # skill `scripts`: scripts/setup.py
+  - skills/alias/setup     # skill `setup`: the same files
+generate_content_config: !include prepare_sampling.yaml

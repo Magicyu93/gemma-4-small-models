@@ -1,0 +1,24 @@
+# v13 explorer: runs first. Searches, reads and runs tests, batching independent calls in one response (they run
+# concurrently: vLLM's gemma4 parser returns every call, ADK runs them in parallel, the budget gate counts each).
+# Never edits source. No write_file (sanity 2026-11-20: with write_file it "fixed" the issue itself, overwriting
+# fastapi/dependencies/utils.py (1037 lines) and fastapi/openapi/utils.py with fragments, 7 calls in 2 tasks; v9
+# truncated files the same way). It writes the behaviour test to /tmp/test_issue.py with a run_command heredoc, and
+# suite.py reverts any source file changed before the executor's first check (mechanical guard).
+# Its searches and reads stay in the session: the planner and executor see them as "For context: [explorer] ..."
+# (ADK drops its thoughts from that view), so the executor can copy old_string from them without reading again.
+# output_key findings: its final answer; on a nudge-restart it sees the saved findings and answers at once.
+name: explorer
+model: gemma-4-e4b-it-qat-w4a16-ct
+description: Finds and reads the code the fix touches, runs the test suite and writes a failing behaviour test.
+instruction: !include explorer.md
+output_key: findings
+disallow_transfer_to_parent: true
+disallow_transfer_to_peers: true
+tools:
+  - run_command
+  - read_file
+skills:
+  # one skill named `scripts` (sanity 2026-11-20: the model takes the `scripts` of file_path scripts/x.py, the form the
+  # run_skill_script schema's own example uses, as the skill name: skill_name 'scripts' 9 of 10 SKILL_NOT_FOUND)
+  - skills/explore/scripts   # scripts/find.py (ranks source files) + scripts/suite.py (whole suite + behaviour test)
+generate_content_config: !include sampling.yaml

@@ -1,0 +1,30 @@
+# v9 (2026-11-17): v8's loop (todo -> execute -> check -> independent review -> fix the review's issues),
+# with the lessons from the v7 and v8 traces:
+# - the reviewer sub-agent is named submit_patch (sub_agents/reviewer.yaml), so the coder's natural submit and
+#   the harness nudges run the review (v8: reviewer called in only 23/74 tasks, 44 ended "stopped");
+# - the todo list is a list of the issue's requirements, written in the first run_command together with the
+#   searches (v8: separate plan step, written in 17/74), and verify.py no longer refuses without it
+#   (v8: 28 of 42 verify runs REFUSED);
+# - no tool-call syntax and no copyable placeholder paths in any prompt (v7: the edit_file(filepath="...")
+#   example made E4B write keyword-style calls, 69 rejected, 11 tasks submitted an empty patch; v8: example
+#   names copied in 72/74 tasks; 179 of 246 coder pytest runs used the example file tests/test_mod.py, which
+#   does not exist), so the coder's check is now the verify skill's check.py, called with fixed arguments.
+# - the issue's example goes into /tmp/repro.py (heredoc) and the review request's check: runs that file
+#   (v8: 35 of 54 reviewer check commands errored, often a one-line python -c that could not hold the
+#   example, and the reviewer passed anyway); the reviewer is told to tell a broken command from a patch bug.
+name: swe_agent
+model: gemma-4-e4b-it-qat-w4a16-ct
+instruction: !include prompts/system.md
+tools:
+  - run_command
+  - read_file
+  - edit_file
+  - write_file
+  - agent_tool:
+      config_path: sub_agents/reviewer.yaml
+      # false: the coder gets another model call right after the review. true would end the coder's
+      # run on the review result and cost a harness continuation nudge.
+      skip_summarization: false
+skills:
+  - skills/verify   # the coder runs scripts/check.py (fixed arguments, nothing to fill in); the reviewer runs verify.py
+generate_content_config: !include configs/sampling.yaml

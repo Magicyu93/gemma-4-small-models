@@ -1,0 +1,14 @@
+# v16 A0 (2026-11-22, docs/v16_plan.md): minimal single-agent baseline from docs/swe_agent_design_guide.html.
+# One agent, stock harness tools, short prompt (find -> diagnose -> fix -> verify -> submit). No skills, no
+# sub-agents. write_file left out (it truncated source files in v9). Measures the noise floor (run twice).
+name: swe_agent
+model: gemma-4-e4b-it-qat-w4a16-ct
+description: Fixes one issue in a Python repository.
+instruction: !include system.md
+tools:
+  - run_command
+  - read_file
+  - edit_file
+  - submit_patch
+  - get_status
+generate_content_config: !include sampling.yaml

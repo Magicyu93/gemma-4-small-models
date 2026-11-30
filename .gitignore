@@ -1,0 +1,31 @@
+# Competition and Google material: download it, don't redistribute it (see setup.sh)
+competition_data/
+official_wheelhouse/
+harness_reference/
+ood_data/
+# Generated
+.venv/
+local_env/envs/
+local_env/layout*/
+viz/
+logs/
+zips/
+__pycache__/
+*.pyc
+# Run outputs: only the summaries are tracked (results/run_summary.html, results/*/task_results.jsonl,
+# summary.json, run_info.txt) plus the dependency freezes that build_envs.py reads
+results/**
+!results/
+!results/run_summary.html
+!results/*/
+!results/*/task_results.jsonl
+!results/*/summary.json
+!results/*/run_info.txt
+!results/task_validity/
+!results/task_validity/env_freezes/
+!results/task_validity/env_freezes/*.txt
+# Personal / tooling
+.idea/
+.claude/
+.vscode/
+.env

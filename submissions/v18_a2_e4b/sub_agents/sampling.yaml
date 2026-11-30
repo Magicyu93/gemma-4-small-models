@@ -1,0 +1,9 @@
+# v18 a2: thinking_budget 4096, max_output_tokens 8192 (v18: 2048 / 5120; v16 A4-t4096 used 4096 / 7168).
+# include_thoughts: false strips thoughts from history (the chat template otherwise replays them -> overflows);
+# thinking_budget > 0 keeps thinking on and is enforced by vLLM. prompt + max_output_tokens must be <= 32768.
+temperature: 0.2
+top_p: 0.95
+max_output_tokens: 8192
+thinking_config:
+  thinking_budget: 4096
+  include_thoughts: false

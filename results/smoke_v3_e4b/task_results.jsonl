@@ -1,0 +1,2 @@
+{"instance_id": "rich_3718", "repo": "Textualize/rich", "resolved": false, "agent_patch_size": 368, "test_exit_code": 2, "duration_seconds": 512.11, "error": "Agent exceeded session timeout (8.0 min)", "tool_calls": 28, "total_llm_calls": 44, "task_index": 1}
+{"instance_id": "rich_3905", "repo": "Textualize/rich", "resolved": true, "agent_patch_size": 521, "test_exit_code": 0, "duration_seconds": 55.74, "error": null, "tool_calls": 7, "total_llm_calls": 9, "task_index": 2}

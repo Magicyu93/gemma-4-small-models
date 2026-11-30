@@ -1,0 +1,13 @@
+# v13 submitter: always the last step, so every task ends with a real submit_patch (v10: the reviewer wrote
+# SUBMITTED as text without the call in 94/129 tasks -> 3 nudges). include_contents none: it needs no history,
+# only its instruction. After submit_patch returns, its one-sentence reply ends the harness loop.
+name: submitter
+model: gemma-4-e4b-it-qat-w4a16-ct
+description: Submits the patch.
+instruction: !include submitter.md
+include_contents: none
+disallow_transfer_to_parent: true
+disallow_transfer_to_peers: true
+tools:
+  - submit_patch
+generate_content_config: !include submitter_sampling.yaml

@@ -1,0 +1,16 @@
+# v24: after both attempts ended. scripts/pick.py puts the patch in place when the choice is clear (one patch, equal
+# patches, or exactly one finished attempt); otherwise it shows both diffs and the picker runs `choose 1|2`.
+# Offline (scripts/v19/judge_pairs.py): E4B picks the right diff of a right/wrong pair in 67-70%.
+name: picker
+model: gemma-4-e4b-it-qat-w4a16-ct
+description: Chooses one of the two patches and submits it.
+instruction: !include picker.md
+include_contents: none
+disallow_transfer_to_parent: true
+disallow_transfer_to_peers: true
+tools:
+  - run_command
+  - submit_patch
+skills:
+  - skills/pick/scripts   # skill `scripts`: scripts/pick.py
+generate_content_config: !include picker_sampling.yaml

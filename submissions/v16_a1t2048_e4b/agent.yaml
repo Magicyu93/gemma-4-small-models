@@ -1,0 +1,17 @@
+# v16 A1 variant: thinking_budget 2048 (max_output_tokens 5120). A1 smoke looped on identical views every ~13 s = the 1024-token
+# thinking budget at ~75 tok/s: the cut-off thought ends in a repeat of the last call.
+# v16 A1 (2026-11-22, docs/v16_plan.md): A0 + agent-computer interface (guide principle 3).
+# read_file/edit_file replaced by shell commands installed by the skill's setup.py: search (ranked files and
+# functions), view (numbered, bounded), edit/insert (line ranges, syntax check with automatic undo, off-by-one
+# warnings), undo. Prompt = A0 with the find/fix tool instructions changed; everything else identical.
+name: swe_agent
+model: gemma-4-e4b-it-qat-w4a16-ct
+description: Fixes one issue in a Python repository.
+instruction: !include system.md
+tools:
+  - run_command
+  - submit_patch
+  - get_status
+skills:
+  - skills/tools/scripts   # skill `scripts`: scripts/setup.py installs search, view, edit, insert, undo
+generate_content_config: !include sampling.yaml

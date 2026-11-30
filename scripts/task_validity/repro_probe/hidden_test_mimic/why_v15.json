@@ -1,0 +1,153 @@
+{
+ "fails both: never runs the fixed function": [
+  "fastapi_5077",
+  "fastapi_5624",
+  "rich_3043",
+  "fastapi_14361",
+  "rich_3535",
+  "rich_3067",
+  "fastapi_14349",
+  "fastapi_14430",
+  "fastapi_13537",
+  "rich_3278",
+  "fastapi_14455",
+  "requests_7315",
+  "rich_3930",
+  "fastapi_15589",
+  "fastapi_9753",
+  "requests_6644"
+ ],
+ "passes: runs the fixed code, asserts something already true": [
+  "rich_2943",
+  "rich_3506",
+  "rich_3718",
+  "rich_3454",
+  "rich_3782",
+  "rich_3470",
+  "fastapi_14482",
+  "rich_3180",
+  "fastapi_14258",
+  "fastapi_14512",
+  "rich_3938",
+  "fastapi_14851",
+  "rich_4076"
+ ],
+ "passes: never runs the fixed function": [
+  "rich_3105",
+  "fastapi_14487",
+  "fastapi_15661",
+  "fastapi_13207",
+  "fastapi_14360",
+  "requests_7427",
+  "fastapi_14791",
+  "requests_6757",
+  "rich_3944",
+  "fastapi_14978",
+  "requests_6592",
+  "httpx_3672",
+  "rich_4075",
+  "requests_7502",
+  "rich_3469",
+  "fastapi_15023",
+  "fastapi_14099",
+  "requests_7328",
+  "fastapi_14485"
+ ],
+ "passes: runs the fixed code, asserts nothing": [
+  "rich_3772",
+  "rich_3472",
+  "rich_3006",
+  "rich_3942",
+  "rich_4070",
+  "fastapi_9555",
+  "rich_3518",
+  "rich_3480"
+ ],
+ "fails both: runs the fixed code, expects something the real fix does not do": [
+  "fastapi_14479",
+  "fastapi_15588",
+  "rich_3675",
+  "rich_3777",
+  "fastapi_15280",
+  "rich_4079",
+  "fastapi_14794",
+  "fastapi_14186",
+  "fastapi_13713",
+  "fastapi_14964",
+  "rich_3934",
+  "fastapi_14262",
+  "rich_3471",
+  "fastapi_14419",
+  "fastapi_15745",
+  "fastapi_14953",
+  "fastapi_14458",
+  "rich_3521",
+  "rich_3676",
+  "rich_3296",
+  "rich_3061",
+  "fastapi_15800",
+  "fastapi_15763"
+ ],
+ "fails both: mistake in the test (import/name)": [
+  "rich_3882",
+  "requests_7433",
+  "rich_3064",
+  "fastapi_14605",
+  "fastapi_13920",
+  "fastapi_12942",
+  "fastapi_15030",
+  "fastapi_14266"
+ ],
+ "valid": [
+  "fastapi_14356",
+  "fastapi_14303",
+  "fastapi_14297",
+  "rich_4077",
+  "requests_7309",
+  "rich_3894",
+  "rich_3130",
+  "fastapi_14301",
+  "requests_6589",
+  "fastapi_14492",
+  "fastapi_14786"
+ ],
+ "fails both: runs the fixed code, other error (TypeError)": [
+  "fastapi_14459",
+  "fastapi_14306"
+ ],
+ "fails both: mistake in the test (syntax/other)": [
+  "fastapi_13786",
+  "fastapi_14463",
+  "fastapi_14371",
+  "fastapi_15785",
+  "fastapi_14962",
+  "rich_3935",
+  "requests_6629",
+  "requests_7205"
+ ],
+ "fail-base(self-error)-pass-gold": [
+  "rich_4006"
+ ],
+ "inverted": [
+  "fastapi_11194",
+  "fastapi_9425",
+  "fastapi_14372",
+  "rich_3905"
+ ],
+ "passes: catches its own error and exits 0": [
+  "rich_3486",
+  "fastapi_11355",
+  "rich_3052",
+  "fastapi_14077",
+  "rich_3953",
+  "rich_3468",
+  "fastapi_14986"
+ ],
+ "fails both: runs the fixed code, other error (AttributeError)": [
+  "fastapi_14583",
+  "fastapi_14246"
+ ],
+ "fails both: runs the fixed code, other error (ValueError)": [
+  "rich_2725"
+ ]
+}

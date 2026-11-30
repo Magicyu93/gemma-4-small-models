@@ -1,0 +1,18 @@
+# v12 planner: runs first in every invocation (see ../agent.yaml). Search/read only: no edit tool. Its final text
+# reply is saved to state as `plan` (output_key) and rendered into the todo_writer's and the coder's instructions.
+# Its searches and reads stay in the session, and the coder sees them as "For context: [planner] ..." (ADK drops
+# the planner's thoughts from that view), so the coder can copy old_string from them without reading again.
+# Transfers off: with both set ADK uses SingleFlow (no transfer_to_agent tool offered to the model).
+name: planner
+model: gemma-4-e4b-it-qat-w4a16-ct
+description: Finds where the fix goes and writes the plan.
+instruction: !include planner.md
+output_key: plan
+disallow_transfer_to_parent: true
+disallow_transfer_to_peers: true
+tools:
+  - run_command
+  - read_file
+skills:
+  - skills/find
+generate_content_config: !include planner_sampling.yaml

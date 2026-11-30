@@ -1,0 +1,28 @@
+def cmd_pytest(args):
+    """Installed as /usr/local/bin/pytest (shadows the console script; grading runs elsewhere with python3 -m pytest).
+    Bare `pytest` imports the installed copy of the package, not /workspace, and whole-suite runs time out: run the
+    given test files the way the grader does, and refuse runs without a test file."""
+    pos = [a for a in args if not a.startswith("-")]
+    dirs = [a for a in pos if os.path.isdir(os.path.join(WS, a.split("::")[0]))]
+    if not pos or dirs:
+        srcs = [p for st, p in changed_files() if p.endswith(".py") and not is_test(p)]
+        sug = pick_tests(srcs) if srcs else []
+        print("Not run: that would run the whole test suite (%s), which takes minutes. Give one or two test files "
+              "or test ids%s, or run tests to pick them for your change."
+              % (" ".join(dirs) or "no test file given", (", for example: pytest " + " ".join(sug)) if sug else ""))
+        return
+    left = time_left()
+    budget = 90 if left is None else max(15, min(90, int(left) - 30))
+    extra = [a for a in args if a.startswith("-")]
+    cmd = ["python3", "-s", "-m", "pytest", "-p", "no:cacheprovider", "--import-mode=prepend"]
+    if not any(a.startswith("--tb") for a in extra):
+        cmd.append("--tb=short")
+    if has_timeout_plugin():
+        cmd.append("--timeout=10")
+    code, out = sh(cmd + args, cwd=WS, timeout=budget, env=PYTEST_ENV)
+    lines = out.rstrip().splitlines()
+    if len(lines) > 80:
+        print("... (%d lines cut)" % (len(lines) - 80))
+    print("\n".join(lines[-80:]))
+    if code == 124:
+        print("Timed out after %d s: run fewer tests." % budget)

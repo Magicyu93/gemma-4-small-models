@@ -1,0 +1,3 @@
+FROM swebench-sandbox:official
+COPY pytest_httpbin-2.1.0-*.whl /tmp/
+RUN pip install --no-cache-dir --no-deps --no-index /tmp/pytest_httpbin-2.1.0-*.whl && rm /tmp/*.whl

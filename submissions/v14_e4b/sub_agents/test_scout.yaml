@@ -1,0 +1,15 @@
+# v14 test_scout (explore branch 1): runs the whole existing test suite on the unchanged code (suite.py: cached for
+# check.py, lists the tests that already fail) and lists the existing test files that use the issue's names
+# (85/129 hidden test patches add to existing test files). About 2 model turns. Never writes files.
+name: test_scout
+model: gemma-4-e4b-it-qat-w4a16-ct
+description: Runs the existing test suite and finds the test files related to the issue.
+instruction: !include test_scout.md
+output_key: scout_findings
+disallow_transfer_to_parent: true
+disallow_transfer_to_peers: true
+tools:
+  - run_command
+skills:
+  - skills/scout/scripts   # skill `scripts`: scripts/suite.py
+generate_content_config: !include scout_sampling.yaml

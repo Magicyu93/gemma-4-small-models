@@ -1,0 +1,11 @@
+# Shared by locator, planner and executor (same as v12-v13 coder/planner sampling).
+# include_thoughts: true keeps an agent's own thoughts in its replay (ADK drops other agents' thoughts from what a
+# later agent sees). thinking_budget 1024 is enforced by vLLM's thinking_token_budget logits processor; the tool
+# call still follows. max_output_tokens 3072 = 1024 thinking + 2048 for the call; vLLM requires
+# prompt + max_output <= 32768, so the prompt limit is ~29.7k.
+temperature: 0.2
+top_p: 0.95
+max_output_tokens: 3072
+thinking_config:
+  thinking_budget: 1024
+  include_thoughts: true

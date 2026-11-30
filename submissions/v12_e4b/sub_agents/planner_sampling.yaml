@@ -1,0 +1,8 @@
+# Same as the coder's (coder_sampling.yaml): the planner's thoughts are replayed only inside its own few calls,
+# and ADK leaves them out of what the coder sees.
+temperature: 0.2
+top_p: 0.95
+max_output_tokens: 3072
+thinking_config:
+  thinking_budget: 1024
+  include_thoughts: true

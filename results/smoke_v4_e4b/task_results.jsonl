@@ -1,0 +1,3 @@
+{"instance_id": "rich_3718", "repo": "Textualize/rich", "resolved": false, "agent_patch_size": 539, "test_exit_code": 2, "duration_seconds": 511.7, "error": "Agent exceeded session timeout (8.0 min)", "tool_calls": 24, "total_llm_calls": 24, "task_index": 1}
+{"instance_id": "rich_3905", "repo": "Textualize/rich", "resolved": true, "agent_patch_size": 521, "test_exit_code": 0, "duration_seconds": 68.63, "error": null, "tool_calls": 7, "total_llm_calls": 10, "task_index": 2}
+{"instance_id": "fastapi_15800", "repo": "fastapi/fastapi", "resolved": false, "agent_patch_size": 1439, "test_exit_code": 2, "duration_seconds": 271.71, "error": null, "tool_calls": 28, "total_llm_calls": 33, "task_index": 3}

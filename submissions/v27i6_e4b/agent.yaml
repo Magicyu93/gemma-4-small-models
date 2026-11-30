@@ -1,0 +1,18 @@
+# v25 (2026-11-25, built by scripts/v25/build.py <name> <N>): v24c with N attempts (default 3) and a majority rule in the picker.
+# Simulation from 10 full runs: one attempt 15.4, two 17.8, three + majority 18.4 (valid112).
+# v24 (2026-11-25, built by scripts/v24/build.py from v23_e4b): two attempts at once, then one patch is chosen.
+# Why: a run solves ~16 of the ~34 valid112 tasks the model ever solves; offline, two independent attempts plus a
+# picker that is right in ~77% of the right/wrong pairs is worth about +2.5 tasks (a perfect picker: +4.7).
+# - attempts (ParallelAgent): attempt_1 in /workspace/w1, attempt_2 in /workspace/w2, each v23's agent in its own
+#   full copy of the repository; they end with the reply DONE (no submit tool: a submit plus a text reply would end
+#   the session). The server keeps its speed with twice the streams (83 -> 81 tokens/s per stream).
+# - swe.py puts the furthest attempt's patch into /workspace from minute 4 on (the harness's fallback diff), moves an
+#   edit sent without the wN/ prefix into the right copy, and stops an attempt at 5m45s or 40 commands.
+# - picker: scripts/pick.py; one patch / equal patches / exactly one finished attempt -> that patch; otherwise it
+#   shows both diffs and the picker runs `choose 1|2` (E4B right in 67-70% offline); then submit_patch.
+name: swe_agent
+agent_class: SequentialAgent
+description: Two attempts fix the issue at the same time, then one patch is chosen and submitted.
+sub_agents:
+  - config_path: sub_agents/attempts.yaml
+  - config_path: sub_agents/picker.yaml

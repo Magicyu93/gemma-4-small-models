@@ -1,0 +1,16 @@
+# v14 planner: merges the test scout's and the locator's findings, confirms the issue with /tmp/repro.py (repro skill:
+# runs it on a clean copy of the original code), writes the todo list /tmp/todo.md, and answers with the plan
+# (output_key plan, rendered into the executor's instruction). run_command only writes /tmp/repro.py and /tmp/todo.md.
+# On a nudge-restart it sees its saved plan and repeats it without tools.
+name: planner
+model: gemma-4-e4b-it-qat-w4a16-ct
+description: Confirms the issue with a repro script and turns the findings into a todo list.
+instruction: !include planner.md
+output_key: plan
+disallow_transfer_to_parent: true
+disallow_transfer_to_peers: true
+tools:
+  - run_command   # only to write /tmp/repro.py and /tmp/todo.md
+skills:
+  - skills/plan/scripts   # skill `scripts`: scripts/repro.py
+generate_content_config: !include sampling.yaml

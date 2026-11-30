@@ -1,0 +1,972 @@
+<!doctype html>
+<html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1">
+<title>Run summary</title>
+<!-- The page of results/run_summary.html. scripts/eval/run_summary.py replaces the data placeholder below with one
+     JSON object; everything else is rendered here. Colors follow the dataviz palette (validated order for the
+     stage colors: green, magenta, yellow, aqua, orange, blue). -->
+<style>
+:root{color-scheme:light;--page:#f9f9f7;--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#898781;--grid:#e1e0d9;
+ --axis:#c3c2b7;--border:rgba(11,11,11,.10);--head:#f1f0ec;--accent:#2a78d6;--track:#cde2fb;--bar:rgba(42,120,214,.15);
+ --sel:rgba(42,120,214,.10);--good:#006300;--bad:#b3261e;--goodbg:rgba(12,163,12,.14);--badbg:rgba(208,59,59,.13);
+ --warnbg:rgba(250,178,25,.22);
+ --s-ok:#008300;--s-fix:#e87ba4;--s-apply:#eda100;--s-loc:#1baf7a;--s-noedit:#eb6834;--s-ret:#2a78d6;--s-other:#898781;
+ --on-apply:#0b0b0b}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme=light])){color-scheme:dark;--page:#0d0d0d;--surface:#1a1a19;
+ --ink:#f0efec;--ink2:#c3c2b7;--muted:#898781;--grid:#2c2c2a;--axis:#383835;--border:rgba(255,255,255,.10);--head:#222220;
+ --accent:#3987e5;--track:#0d366b;--bar:rgba(57,135,229,.24);--sel:rgba(57,135,229,.16);--good:#0ca30c;--bad:#e66767;
+ --goodbg:rgba(12,163,12,.20);--badbg:rgba(208,59,59,.22);--warnbg:rgba(250,178,25,.18);
+ --s-ok:#0ca30c;--s-fix:#d55181;--s-apply:#c98500;--s-loc:#199e70;--s-noedit:#d95926;--s-ret:#3987e5;--on-apply:#fff}}
+:root[data-theme=dark]{color-scheme:dark;--page:#0d0d0d;--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#898781;
+ --grid:#2c2c2a;--axis:#383835;--border:rgba(255,255,255,.10);--head:#222220;--accent:#3987e5;--track:#0d366b;
+ --bar:rgba(57,135,229,.24);--sel:rgba(57,135,229,.16);--good:#0ca30c;--bad:#e66767;--goodbg:rgba(12,163,12,.20);
+ --badbg:rgba(208,59,59,.22);--warnbg:rgba(250,178,25,.18);
+ --s-ok:#0ca30c;--s-fix:#d55181;--s-apply:#c98500;--s-loc:#199e70;--s-noedit:#d95926;--s-ret:#3987e5;--on-apply:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--accent)}button,select,input{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:20;background:var(--page);border-bottom:1px solid var(--grid)}
+.top{padding:4px 22px 0;display:flex;flex-wrap:wrap;gap:0 18px;align-items:center}
+.top h1{font-size:18px;margin:0;font-weight:650}.top .gen{color:var(--muted);font-size:12.5px}
+.ctl{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--ink2)}.ctl[hidden]{display:none}.spacer{flex:1}
+.seg{display:inline-flex;border:1px solid var(--axis);border-radius:8px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:none;padding:4px 11px;cursor:pointer;color:var(--ink2)}
+.seg button+button{border-left:1px solid var(--grid)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--surface);font-weight:600}
+select,input[type=search]{background:var(--surface);border:1px solid var(--axis);border-radius:8px;padding:4px 8px}
+select{max-width:320px}
+/* navigation, two levels: the three parts of the page (.groups, in the top row), then the views of the chosen part
+   (.tabs, in the row below, next to the control that scopes that part: which runs are listed / which run is shown) */
+.groups{display:flex;gap:2px;margin-left:10px;align-self:flex-end;overflow-x:auto}
+.groups button{border:0;background:none;padding:9px 14px 8px;cursor:pointer;color:var(--ink2);border-bottom:3px solid transparent;
+ white-space:nowrap;font-size:14.5px}
+.groups button:hover{color:var(--ink)}
+.groups button[aria-selected=true]{color:var(--ink);font-weight:650;border-bottom-color:var(--accent)}
+.sub{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;padding:7px 22px;border-top:1px solid var(--grid);background:var(--surface)}
+.sub[hidden]{display:none}
+.tabs{display:flex;gap:4px;overflow-x:auto;min-width:0}
+.tabs button{border:1px solid transparent;background:none;padding:3px 12px;border-radius:14px;cursor:pointer;color:var(--ink2);
+ white-space:nowrap;font-size:13px}
+.tabs button:hover{color:var(--ink);background:var(--head)}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--surface);font-weight:600}
+.tabs .n{display:inline-block;min-width:16px;height:16px;line-height:16px;border-radius:8px;background:var(--head);
+ font-size:11px;text-align:center;margin-right:5px;color:var(--ink2);font-weight:600}
+.tabs button[aria-selected=true] .n{background:var(--surface);color:var(--ink)}
+.runname{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:15px;font-weight:650}
+main{padding:16px 22px 70px}
+section[hidden]{display:none}
+h2{font-size:17px;margin:2px 0 4px}.lead{color:var(--ink2);margin:0 0 12px;max-width:980px}
+.muted,.den{color:var(--muted)}.den{font-size:12px;margin-left:4px}
+.cards{display:grid;gap:14px;grid-template-columns:repeat(12,1fr)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;grid-column:span 6;min-width:0}
+.card.w12{grid-column:span 12}.card.w4{grid-column:span 4}.card.w8{grid-column:span 8}
+@media (max-width:1050px){.card,.card.w4,.card.w8{grid-column:span 12}}
+.card h3{font-size:14.5px;margin:0 0 2px}.card .sub{color:var(--ink2);font-size:13px;margin:0 0 12px}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-bottom:14px}
+@media (max-width:1050px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 16px}
+.kpi .lab{color:var(--ink2);font-size:13px}.kpi .val{font-size:30px;font-weight:650;line-height:1.15;margin-top:2px}
+.kpi.hero .val{font-size:50px}.kpi .val small{font-size:16px;font-weight:500;color:var(--muted)}
+.kpi .note{font-size:12.5px;color:var(--ink2);margin-top:2px}
+.kpi .cmp{margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.delta{font-weight:600}.delta.up{color:var(--good)}.delta.down{color:var(--bad)}.delta.flat{color:var(--muted)}
+.pick{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 14px}
+.tag{display:inline-block;padding:0 7px;border-radius:9px;font-size:11.5px;background:var(--head);color:var(--ink2);
+ margin-left:6px;vertical-align:1px}
+.tag.live{background:var(--warnbg);color:var(--ink)}.tag.bad{background:var(--badbg);color:var(--ink)}
+/* segmented bars */
+.segbar{display:flex;gap:2px;height:28px;margin:4px 0 8px}
+.segbar>div{border-radius:4px;color:#fff;font-size:12.5px;font-weight:600;line-height:28px;padding-left:7px;white-space:nowrap;
+ overflow:visible;min-width:3px;cursor:default}
+.segbar.thin{height:8px;margin:0;min-width:140px}.segbar.thin>div{border-radius:4px;padding:0}
+.segrow{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:4px 12px;align-items:center}
+.segrow .name{font-size:12.5px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:260px}
+.c-OK{background:var(--s-ok)}.c-FIX{background:var(--s-fix)}.c-APPLY{background:var(--s-apply);color:var(--on-apply)!important}
+.c-LOCALIZE{background:var(--s-loc)}.c-NO-EDIT{background:var(--s-noedit)}.c-RETRIEVE{background:var(--s-ret)}
+.c-OTHER{background:var(--s-other)}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:5px 18px;font-size:12.5px;color:var(--ink2);margin-top:6px}
+.legend i,.chip i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.legend b{color:var(--ink);font-weight:600}
+/* meters */
+.meter{height:8px;border-radius:4px;background:var(--track);min-width:60px;overflow:hidden}
+.meter>i{display:block;height:100%;background:var(--accent);border-radius:4px}
+.levels{display:grid;grid-template-columns:max-content repeat(3,1fr);gap:9px 16px;align-items:center}
+.levels .h{font-size:12px;color:var(--muted)}.levels .r{font-size:13px}.levels .r small{display:block;color:var(--muted);font-size:11.5px}
+.levels .fig{font-size:13px;font-variant-numeric:tabular-nums;margin-bottom:3px}
+.mlist{display:grid;grid-template-columns:minmax(0,max-content) minmax(70px,1fr) max-content;gap:6px 12px;align-items:center;font-size:13px}
+.mlist .g{grid-column:1/-1;font-size:12px;color:var(--muted);margin-top:6px}.mlist .fig{font-variant-numeric:tabular-nums;text-align:right}
+.conf{border-collapse:separate;border-spacing:4px;margin:0 0 8px}
+.conf th{font-weight:500;font-size:12.5px;color:var(--ink2);text-align:left;padding:2px 8px}
+.conf td{min-width:120px;padding:8px 12px;border-radius:8px;background:var(--head);font-size:12.5px;color:var(--ink2)}
+.conf td b{display:block;font-size:22px;color:var(--ink);font-weight:650;line-height:1.1}
+.conf td.agree{background:var(--goodbg)}.conf td.wrong{background:var(--badbg)}
+.facts{margin:0;padding:0;list-style:none;font-size:13px}.facts li{padding:3px 0;border-top:1px solid var(--grid);display:flex;gap:10px}
+.facts li span:first-child{flex:1 1 38%;color:var(--ink2)}.facts li b{font-variant-numeric:tabular-nums;font-weight:600;text-align:right;
+ flex:0 1 auto;max-width:62%;overflow-wrap:anywhere}
+/* tables */
+.scroll{overflow:auto;border:1px solid var(--border);border-radius:12px;background:var(--surface);max-height:76vh}
+table.t{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%}
+table.t th,table.t td{padding:5px 10px;border-bottom:1px solid var(--grid);white-space:nowrap;text-align:left}
+table.t thead th{position:sticky;top:0;background:var(--head);z-index:3;font-weight:600;font-size:12.5px;vertical-align:bottom}
+table.t thead tr.grp th{top:0;text-align:center;font-weight:500;color:var(--ink2);border-left:2px solid var(--grid)}
+table.t thead tr.grp+tr th{top:29px}
+table.t th.s{cursor:pointer}table.t th.s:hover{color:var(--accent)}
+table.t .num{text-align:right;font-variant-numeric:tabular-nums}
+table.t .gl{border-left:2px solid var(--grid)}
+table.t td.name,table.t th.name{position:sticky;left:0;background:var(--surface);z-index:2;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+ font-size:12.5px}
+table.t thead th.name{z-index:4;background:var(--head)}
+table.t tbody tr:hover td{background:var(--sel)}
+table.t tr.cur td{background:var(--sel)}table.t tr.cur td.name{box-shadow:inset 3px 0 0 var(--accent)}
+table.t tr.dim td{color:var(--muted)}
+td.barc{background-image:linear-gradient(var(--bar),var(--bar));background-repeat:no-repeat;background-position:left center}
+td.wrap{white-space:normal!important;min-width:240px;max-width:460px}
+a.tr{text-decoration:none}a.tr:hover{text-decoration:underline}a.tr.ext{font-weight:500;text-transform:none;letter-spacing:0;margin-left:8px;font-size:12.5px}
+table.mx td.c.l{cursor:pointer}table.mx td.c.l:hover{outline:2px solid var(--accent);outline-offset:-2px}
+.runlink{cursor:pointer}.runlink:hover{color:var(--accent);text-decoration:underline}
+.chip{display:inline-block;border:1px solid var(--axis);border-radius:14px;padding:2px 10px;font-size:12.5px;cursor:pointer;
+ background:var(--surface);color:var(--ink2);margin:0 6px 6px 0}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+table.t th.col{user-select:none;cursor:pointer}table.t th.col sup{font-size:9.5px;color:var(--muted);margin-left:1px}
+table.t th.col .dd{display:inline-block;margin-left:5px;padding:0 4px;border-radius:4px;font-size:10px;line-height:15px;color:var(--muted);border:1px solid var(--axis);vertical-align:1px}
+table.t th.col:hover .dd{color:var(--accent);border-color:var(--accent)}table.t th.col.filt .dd{background:var(--accent);border-color:var(--accent);color:#fff}
+.fin{width:100%;box-sizing:border-box;border:1px solid var(--axis);border-radius:6px;background:var(--surface);padding:4px 8px;font-size:13px}
+.fin::placeholder{color:var(--muted);opacity:.75}.fin:focus{outline:2px solid var(--accent);outline-offset:-1px}.fin.bad{border-color:var(--bad);outline-color:var(--bad)}
+.active{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;font-size:12.5px;margin:0 0 8px}.active:empty{display:none}.active a{margin-left:4px}
+#fpop{position:fixed;z-index:50;background:var(--surface);border:1px solid var(--axis);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.2);padding:6px 0 4px;font-size:13px;width:270px;max-height:min(520px,calc(100vh - 16px));overflow:auto}
+#fpop[hidden]{display:none}#fpop .mh{display:flex;justify-content:space-between;align-items:center;padding:2px 8px 4px 12px}
+#fpop .x{border:0;background:none;cursor:pointer;color:var(--muted);font-size:13px;padding:2px 6px;border-radius:5px}#fpop .x:hover{background:var(--head);color:var(--ink)}
+#fpop .msec{border-top:1px solid var(--grid);padding:4px 0}#fpop .ml{font-size:11.5px;color:var(--muted);padding:4px 12px 2px;line-height:1.35}
+#fpop .mi{display:flex;gap:8px;align-items:baseline;width:100%;border:0;background:none;text-align:left;padding:5px 12px;cursor:pointer;font-size:13px}
+#fpop .mi:hover{background:var(--sel)}#fpop .mi[aria-current]{font-weight:650}#fpop .mi small{margin-left:auto;color:var(--muted);font-size:11.5px;font-weight:400}
+#fpop label{display:flex;gap:8px;align-items:center;padding:3px 12px;cursor:pointer;white-space:nowrap}#fpop label:hover{background:var(--sel)}
+#fpop label.all{border-bottom:1px solid var(--grid);margin-bottom:2px}#fpop .vals{max-height:230px;overflow:auto}
+#fpop .n{margin-left:auto;padding-left:14px;color:var(--muted);font-variant-numeric:tabular-nums}#fpop .sw{width:10px;height:10px;border-radius:3px;display:inline-block;flex:none}
+#fpop label span:nth-of-type(1){overflow:hidden;text-overflow:ellipsis}#fpop [data-q]{margin:2px 12px 4px;width:calc(100% - 24px)}
+#fpop .rng{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:2px 12px 4px}#fpop .rng label{display:block;padding:0;font-size:11.5px;color:var(--ink2);white-space:normal}#fpop .rng label:hover{background:none}
+.pips{display:inline-flex;gap:2px;vertical-align:-1px;margin-right:6px}.pips i{width:7px;height:10px;border-radius:2px;background:var(--track)}.pips i.on{background:var(--accent)}
+table.t td.ttl{max-width:300px;overflow:hidden;text-overflow:ellipsis;color:var(--ink2)}
+table.nat tr.tot td{font-weight:600;border-top:2px solid var(--grid)}table.nat tr:hover td{background:var(--sel)}
+.st{display:inline-block;padding:0 7px;border-radius:5px;font-size:11.5px;font-weight:650;color:#fff}
+details.help{margin:0 0 12px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:8px 14px;max-width:1100px}
+details.help summary{cursor:pointer;color:var(--accent);font-size:13px}
+details.help ul{margin:8px 0 2px;padding-left:18px;font-size:13px;color:var(--ink2)}details.help li{margin:3px 0}
+details.help b{color:var(--ink)}
+.bar-tools{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 10px}
+/* matrix */
+table.mx th.rot{height:150px;padding:4px 2px;min-width:26px;vertical-align:bottom}
+table.mx th.rot div{writing-mode:vertical-rl;transform:rotate(180deg);font-weight:500;font-size:12px;margin:0 auto;cursor:pointer}
+table.mx td.c{text-align:center;min-width:26px;padding:2px 4px;font-weight:650;font-size:12.5px}
+table.mx td.c.y{background:var(--goodbg);color:var(--good)}table.mx td.c.n{color:var(--muted);font-weight:400}
+table.mx td.c.e{background:var(--badbg);color:var(--bad)}
+table.mx td.c.sg{color:#fff}
+table.mx tfoot td{position:sticky;bottom:0;background:var(--head);font-weight:600;border-top:1px solid var(--axis);z-index:3}
+table.mx td.name{cursor:pointer}
+/* drawer + tooltip */
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(520px,94vw);background:var(--surface);border-left:1px solid var(--axis);
+ z-index:40;padding:18px 20px;overflow:auto;box-shadow:-8px 0 30px rgba(0,0,0,.18)}
+#drawer[hidden]{display:none}#drawer h3{margin:0 0 2px;font-family:ui-monospace,Menlo,monospace;font-size:16px}
+#drawer .x{position:absolute;top:12px;right:14px;border:0;background:none;font-size:22px;cursor:pointer;color:var(--muted)}
+#drawer h4{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:16px 0 4px;font-weight:600}
+#drawer .strip{display:flex;flex-wrap:wrap;gap:3px}
+#drawer .strip a{text-decoration:none}#drawer .strip a:hover{outline:2px solid var(--ink,currentColor);outline-offset:1px}
+#drawer .strip span,#drawer .strip a{width:22px;height:22px;border-radius:4px;color:#fff;font-size:11px;font-weight:650;text-align:center;line-height:22px}
+#drawer .strip span.none,#drawer .strip a.none{background:var(--head);color:var(--muted)}
+#tip{position:fixed;z-index:60;pointer-events:none;background:var(--ink);color:var(--surface);padding:6px 9px;border-radius:7px;
+ font-size:12.5px;max-width:340px;line-height:1.35}
+#tip[hidden]{display:none}#tip b{font-weight:650}
+.empty{color:var(--muted);padding:26px;text-align:center}
+/* reproduction: was the statement's example run */
+.rx{display:inline-block;padding:0 7px;border-radius:5px;font-size:11.5px;font-weight:650;white-space:nowrap}
+.rx.never{background:var(--badbg);color:var(--bad)}.rx.first{background:var(--goodbg);color:var(--good)}.rx.late{background:var(--warnbg);color:var(--ink)}.rx.adapted{background:var(--head);color:var(--ink2)}
+.chip.ad{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}table.mx td.c.xa{color:var(--ink2);font-weight:400}
+.callout{border:1px solid var(--border);border-left:4px solid var(--bad);background:var(--surface);border-radius:10px;padding:10px 14px;margin:0 0 12px;font-size:13px;max-width:1500px}
+.callout.fine{border-left-color:var(--good)}.callout b.k{font-size:15px}.callout .ids{margin-top:6px}.callout .chip{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;margin-bottom:4px}
+.chip.nv{border-color:var(--bad);color:var(--bad);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+table.mx td.c.xn{background:var(--badbg);color:var(--bad)}table.mx td.c.xl{background:var(--warnbg);color:var(--ink)}table.mx td.c.xp{opacity:.6}
+/* knowledge base (docs/knowledge_base.md, converted by scripts/eval/kb.py) */
+.kbbar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:0 0 12px;position:sticky;top:var(--hh,92px);background:var(--page);z-index:5;padding:8px 0;border-bottom:1px solid var(--grid)}
+.kbbar input{width:min(340px,100%)}.kbbar .chip{margin:0}.kbbar .sep{width:1px;height:20px;background:var(--grid)}
+.kbbar .chip small{margin-left:5px;opacity:.7;font-variant-numeric:tabular-nums}
+.kbwrap{display:grid;grid-template-columns:230px minmax(0,1fr);gap:30px;align-items:start}
+.kbnav{position:sticky;top:calc(var(--hh,92px) + 60px);max-height:calc(100vh - var(--hh,92px) - 76px);overflow:auto;font-size:13px}
+@media (max-width:900px){.kbwrap{grid-template-columns:1fr;gap:10px}.kbnav{position:static;max-height:none}}
+.kbnav a{display:flex;justify-content:space-between;gap:8px;padding:5px 10px;border-radius:7px;color:var(--ink2);text-decoration:none;cursor:pointer}
+.kbnav a:hover{background:var(--sel);color:var(--ink)}.kbnav a.cur{color:var(--ink);font-weight:650;background:var(--head)}.kbnav a.none{opacity:.4}
+.kbnav a span{color:var(--muted);font-variant-numeric:tabular-nums;font-weight:400}
+.kbbody{max-width:1180px;min-width:0}
+.kbsec{scroll-margin-top:calc(var(--hh,92px) + 62px);margin:0 0 30px}
+.kbsec h3{font-size:16px;margin:0 0 6px;padding-bottom:6px;border-bottom:1px solid var(--grid)}
+.kbintro p{color:var(--ink2);margin:6px 0 12px;max-width:880px}
+.kbe{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:11px 16px;margin:0 0 10px;scroll-margin-top:calc(var(--hh,92px) + 62px)}
+.kbe.hit{border-color:var(--accent);box-shadow:0 0 0 2px var(--sel)}
+.kbe h4{font-size:14.5px;margin:0 0 4px;display:flex;gap:9px;align-items:baseline;font-weight:650}
+.kbt{flex:none;font-size:11px;font-weight:650;padding:1px 8px;border-radius:9px;background:var(--head);color:var(--ink2);text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;position:relative;top:-1px}
+.kbe[data-tag=works] .kbt{background:var(--goodbg);color:var(--good)}.kbe[data-tag="dead end"] .kbt{background:var(--badbg);color:var(--bad)}
+.kbe[data-tag=open] .kbt{background:var(--warnbg);color:var(--ink)}.kbe[data-tag=rule] .kbt{background:var(--sel);color:var(--accent)}
+.kba{margin-left:auto;color:var(--muted);text-decoration:none;opacity:0;font-weight:400;padding:0 4px}.kbe:hover .kba,.kba:focus{opacity:1}
+.kbe p{margin:6px 0;max-width:900px}.kbl p{margin:0}
+.kbe details{margin-top:6px}.kbe summary{cursor:pointer;color:var(--accent);font-size:12.5px;width:max-content}
+.kbe ul,.kbe ol{margin:6px 0;padding-left:20px;color:var(--ink2);max-width:900px}.kbe li{margin:3px 0}.kbe li b{color:var(--ink)}
+.kbe p.kbsrc{font-size:12.5px;color:var(--muted);margin-bottom:0}
+.kbe code,.kbintro code,.lead code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;background:var(--head);padding:0 4px;border-radius:4px;overflow-wrap:anywhere}
+.kbe pre{background:var(--head);padding:10px 12px;border-radius:8px;overflow:auto;margin:8px 0}.kbe pre code{background:none;padding:0;overflow-wrap:normal}
+.kbtw{overflow:auto;margin:8px 0}.kbtab{border-collapse:collapse;font-size:13px}
+.kbtab th,.kbtab td{padding:5px 10px;border-bottom:1px solid var(--grid);text-align:left;vertical-align:top}
+.kbtab th{font-weight:600;font-size:12.5px;color:var(--ink2);background:var(--head);white-space:nowrap}.kbtab td{color:var(--ink2)}.kbtab td:first-child{color:var(--ink)}
+.kbs{cursor:pointer;font-weight:650;font-variant-numeric:tabular-nums;border-bottom:1px dotted var(--muted);color:var(--ink)}.kbs:hover{color:var(--accent);border-bottom-color:var(--accent)}
+.kbr .den{white-space:nowrap}
+</style></head><body>
+<header>
+ <div class=top>
+  <h1>Run summary</h1><span class=gen id=gen></span>
+  <nav class=groups id=groups role=tablist aria-label="Parts of the page"></nav><span class=spacer></span>
+  <label class=ctl title="Which tasks every number on this page counts">Tasks
+   <span class=seg id=setseg>
+    <button data-v=v112 title="Tasks that can be graded with corrected dependencies (the set to compare fixed-env runs on)">valid 112</button>
+    <button data-v=v47 title="Tasks that can be graded in the stock sandbox (the set for stock-env runs)">valid 47</button>
+    <button data-v=k50 title="The 50 tasks of the private Kaggle kernel runs (task_lists/kaggle50.txt): compare local runs with the Kaggle runs on the same tasks">Kaggle 50</button>
+    <button data-v=all title="Every task, including the ones the harness can't grade">all 129</button></span></label>
+ </div>
+ <div class=sub id=sub>
+  <nav class=tabs id=tabs role=tablist aria-label="Views of this part"></nav><span class=spacer></span>
+  <label class=ctl id=grpctl title="Which runs the tables of this part list">Runs listed
+   <select id=groupsel><option value=fixed>fixed env · full runs</option><option value=stock>stock env · full runs</option><option value=kaggle>Kaggle runs (private kernels)</option>
+   <option value=smoke>smoke runs</option><option value=all>all runs</option></select></label>
+  <label class=ctl id=runctl title="The run this part shows">Run <select id=runsel></select></label>
+  <label class=ctl id=cmpctl title="A second run to compare the Overview's numbers with">compare with <select id=cmpsel></select></label>
+ </div>
+</header>
+<main>
+<section id=p-overview></section><section id=p-runs></section><section id=p-task></section><section id=p-loc></section>
+<section id=p-edit></section><section id=p-val></section><section id=p-fail></section><section id=p-budget></section>
+<section id=p-matrix></section><section id=p-detail></section><section id=p-kb></section>
+</main>
+<template id=kbsrc>%KB%</template>
+<aside id=drawer hidden></aside><div id=tip hidden></div>
+<script type="application/json" id=data>%DATA%</script>
+<script>
+"use strict";
+const D=JSON.parse(document.getElementById('data').textContent);
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CI={},NI={};D.cols.forEach((c,i)=>CI[c]=i);D.nature.cols.forEach((c,i)=>NI[c]=i);
+const G=(r,c)=>r[CI[c]],NG=(t,c)=>D.nature.t[t]?D.nature.t[t][NI[c]]:'';
+const TI={};D.tasks.forEach((t,i)=>TI[t]=i);
+const SETS={all:null,v112:new Set(D.lists.v112),v47:new Set(D.lists.v47),k50:new Set(D.lists.k50||[])};
+const SETNAME={all:'all 129 tasks',v112:'the 112 gradeable tasks',v47:'the 47 stock-gradeable tasks',k50:'the 50 Kaggle-kernel tasks'};
+const RUN={};D.runs.forEach(r=>RUN[r.name]=r);
+const WIDE=new Set(D.wide_runs);
+// A task's trace in the LLM visualizer (scripts/viz.sh serves viz/<run>/<task>__PASS|FAIL.jsonl); '' when the run has no converted trace of it.
+const VIZ=D.viz_url||`http://${location.protocol==='file:'||!location.hostname?'127.0.0.1':location.hostname}:8765`;
+const hasTrace=(run,t)=>!!run&&!!run.viz&&'PF'.includes(run.viz[TI[t]]||' ')&&run.viz[TI[t]]!==' ';
+function traceUrl(run,t){return hasTrace(run,t)?`${VIZ}/?trace=${encodeURIComponent(run.name+'/'+t+'__'+(run.viz[TI[t]]==='P'?'PASS':'FAIL')+'.jsonl')}`:''}
+const traceLink=(run,t,text,cls)=>{const u=traceUrl(run,t);return u?`<a class="${cls||'tr'}" href="${u}" target=_blank rel=noopener title="Open the trace of ${esc(t)} in ${esc(run.name)} in the LLM visualizer (new tab)">${text}</a>`:''};
+const HASJUDGE=Object.values(D.nature.t).some(r=>r[NI.judge_explains]!=='');
+const TABS=[['runs','Runs'],['task','Task','1'],['loc','Localization','2'],['edit','Edit','3'],
+ ['val','Validation','4'],['fail','Failures'],['budget','Budget'],['matrix','Tasks × runs'],['overview','Overview'],['detail','Run detail'],['kb','Knowledge base']];
+// the three parts of the page: [key, name, what it is, its views (keys of TABS)]
+const GROUPS=[['across','Across runs','Statistics that compare the runs: totals, each pipeline stage, failures, budget, and every task against every run',
+  ['runs','task','loc','edit','val','fail','budget','matrix']],
+ ['one','One run','One run in depth: its overview (optionally against a second run) and what it did on every task',['overview','detail']],
+ ['kb','Knowledge base','What the project has learned: facts, rules, every experiment and what came of it',['kb']]];
+const groupOf=tab=>GROUPS.find(g=>g[3].includes(tab))||GROUPS[0];
+// stage vocabulary: code -> [short name, what it means]
+const STAGE={OK:['Resolved','all of the task\'s tests pass'],
+ FIX:['Right place, wrong fix','the patch changes a gold function or gold lines, the tests still fail'],
+ APPLY:['Edit did not land','an edit aimed at the right spot, but the final patch does not change it (failed or undone edits)'],
+ LOCALIZE:['Wrong place','no edit was aimed at a gold function or gold lines'],
+ 'NO-EDIT':['Never edited','a gold file was shown, but there was no edit attempt and no patch'],
+ RETRIEVE:['Never found the file','no gold file was ever shown, aimed at or patched'],
+ UNGRADED:['Not graded','right spot, but no grader log'],HARNESS:['Harness error','the model never ran']};
+const SCLS=s=>(s==='UNGRADED'||s==='HARNESS')?'c-OTHER':'c-'+s;
+const SABBR={OK:'✓',FIX:'F',APPLY:'A',LOCALIZE:'L','NO-EDIT':'N',RETRIEVE:'R',UNGRADED:'U',HARNESS:'E'};
+const LABBR={'OK':'✓','PARTIAL':'P','REGRESSION':'R','WRONG-FIX':'F','WRONG-SPOT':'W','SEARCH':'S','NO-PATCH':'N','UNGRADED':'U','NO-MODEL':'E'};
+
+// ------------------------------------------------------------------ state
+const fullFixed=D.runs.filter(r=>r.env==='fixed'&&r.kind==='full'&&r.status==='complete'&&Object.keys(r.t).length);
+const latest=[...fullFixed].sort((a,b)=>a.updated<b.updated?1:-1)[0]||D.runs[0];
+let state={set:'v112',group:'fixed',tab:'runs',last:{},run:latest?latest.name:'',cmp:'',cell:'outcome',sort:{},q:'',tq:'',mq:'',dprop:'',dpv:'',df:{},kq:'',ktags:[],kopen:false};
+try{const s=JSON.parse(localStorage.getItem('runsum-v2')||'{}');Object.assign(state,s)}catch(e){}
+if(!RUN[state.run])state.run=latest?latest.name:'';if(!RUN[state.cmp])state.cmp='';if(!state.last||typeof state.last!=='object')state.last={};
+// a link can carry the view: #tab=runs&set=all&group=smoke&run=<name>&cmp=<name>&task=<id>&prop=<task property>&pv=<value>
+// (knowledge base: #tab=kb&kb=<entry id>, or &kq=<search words>)
+// and for Run detail: &df=<JSON of column filters, {"n_kind":{"in":["bug"]},"calls":{"min":"20"},"n_title":{"q":"openapi"}}>&sort=<column>:<asc|desc>,...
+const HP=new URLSearchParams(location.hash.slice(1));
+{const tab=HP.get('tab'),set=HP.get('set'),grp=HP.get('group'),run=HP.get('run'),cmp=HP.get('cmp');
+ if(HP.has('prop')){state.dprop=HP.get('prop');state.dpv=HP.get('pv')||''}
+ if(HP.has('df'))try{state.df=JSON.parse(HP.get('df'))}catch(e){}
+ if(HP.has('sort'))state.sort.detail=HP.get('sort').split(',').filter(Boolean).map(x=>({k:x.split(':')[0],dir:x.split(':')[1]==='asc'?1:-1}));
+ if(TABS.some(t=>t[0]===tab))state.tab=tab;if(set in SETS)state.set=set;if(['fixed','stock','kaggle','smoke','all'].includes(grp))state.group=grp;
+ if(RUN[run])state.run=run;if(RUN[cmp])state.cmp=cmp;
+ if(HP.has('kq'))state.kq=HP.get('kq');if(HP.has('kb')){state.kq='';state.ktags=[]}}
+function save(){try{localStorage.setItem('runsum-v2',JSON.stringify(state))}catch(e){}}
+const inSet=t=>!SETS[state.set]||SETS[state.set].has(t);
+function groupRuns(){const g=state.group;return D.runs.filter(r=>g==='all'||(g==='fixed'&&r.env==='fixed'&&r.kind==='full')||
+ (g==='stock'&&r.env==='stock'&&r.kind==='full')||(g==='kaggle'&&r.env==='kaggle')||(g==='smoke'&&r.kind==='smoke'))}
+
+// ------------------------------------------------------------------ per-run statistics for the chosen task set
+const cache={};
+const med=a=>{a=a.filter(x=>x!==''&&x!=null).sort((x,y)=>x-y);if(!a.length)return null;const m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2};
+function stat(run){
+ const key=run.name+'|'+state.set;if(cache[key])return cache[key];
+ let n=0,res=0,err=0;const ids=[];
+ D.tasks.forEach((t,i)=>{const c=run.res[i];if(c===' '||!inSet(t))return;n++;ids.push(t);if(c==='1')res++;else if(c==='E')err++});
+ const R=ids.map(t=>run.t[t]).filter(Boolean),cnt=f=>R.filter(f).length;
+ const ge=(c,k)=>cnt(r=>G(r,c)!==''&&G(r,c)!==undefined&&G(r,c)>=k),ok=r=>G(r,'label')==='OK';
+ const mean=(S,a,b)=>S.length?S.reduce((x,r)=>x+G(r,a)/G(r,b),0)/S.length:null;
+ const by=c=>{const o={};R.forEach(r=>{const v=G(r,c);o[v]=(o[v]||0)+1});return o};
+ const flags={};R.forEach(r=>String(G(r,'flags')).split(' ').filter(Boolean).forEach(f=>flags[f]=(flags[f]||0)+1));
+ flags.vwrong=cnt(r=>String(G(r,'flags')).split(' ').includes('verified')&&!ok(r));
+ const E=R.filter(r=>G(r,'val_n')!==''&&G(r,'val_n')!==undefined),last=v=>E.filter(r=>G(r,'val_last')===v);
+ const chk=E.filter(r=>G(r,'val_n')>0),g=last('green'),rd=last('red'),GT=E.filter(r=>G(r,'val_gold')!=='');
+ const gr=g.filter(ok).length,rr=rd.filter(ok).length;
+ const B=R.filter(r=>G(r,'broken')>0),W=R.filter(r=>G(r,'wide_broken')!==''&&G(r,'wide_broken')!==undefined),WB=W.filter(r=>G(r,'wide_broken')>0);
+ const P=R.filter(r=>G(r,'p_files')>0),GF=R.filter(r=>G(r,'gold_funcs')>0),AF=R.filter(r=>G(r,'aim_files')>0),wt=R.filter(r=>G(r,'tgt_total')>0);
+ const cut=R.filter(r=>['time','overflow','tool_budget','turn_budget'].includes(G(r,'end')));
+ const m=c=>med(R.map(r=>G(r,c)));
+ // reproduction: tasks whose statement gives an example (runnable or a snippet), and whether this run ever ran it
+ const exOf=kind=>{const S=ids.filter(t=>run.t[t]&&NG(t,'ex_kind')===kind).map(t=>[t,run.t[t]]),w=v=>S.filter(([,r])=>G(r,'ex_run')===v),id=v=>w(v).map(x=>x[0]);
+  const ran=S.filter(([,r])=>['first','late'].includes(G(r,'ex_run')));
+  return {n:S.length,first:w('first').length,late:w('late').length,adapted:w('adapted').length,never:w('never').length,ran:ran.length,
+   neverIds:id('never'),adaptedIds:id('adapted'),okRan:ran.filter(([,r])=>ok(r)).length,okNot:S.filter(([,r])=>!['first','late'].includes(G(r,'ex_run'))&&ok(r)).length}};
+ const s={run,n,res,err,d:R.length,R,ids,ex:exOf('runnable'),exp:exOf('partial'),stage:by('stage'),label:by('label'),end:by('end'),flags,
+  seen:[1,2,3].map(k=>ge('seen',k)),aim:[1,2,3].map(k=>ge('aim',k)),patch:[1,2,3].map(k=>ge('p_level',k)),
+  first2:ge('aim_first',2),aimPrec:mean(AF,'aim_gold','aim_files'),
+  allFiles:cnt(r=>G(r,'gold_files')>0&&G(r,'p_gold_files')===G(r,'gold_files')),fnRecall:mean(GF,'p_gold_funcs','gold_funcs'),
+  filePrec:mean(P,'p_gold_files','p_files'),goldSim:P.length?P.reduce((a,r)=>a+(+G(r,'gold_sim')||0),0)/P.length/100:null,
+  partial:cnt(r=>!ok(r)&&G(r,'tgt_fixed')>0),testsFixed:mean(wt,'tgt_fixed','tgt_total'),broke:B.length,
+  editFail:R.length?R.reduce((a,r)=>a+(+G(r,'edits_failed')||0),0)/R.length:null,
+  pre:cnt(r=>G(r,'val_pre')>0),edited:E.length,checked:chk.length,
+  kinds:['suite','script','tool'].map(k=>chk.filter(r=>String(G(r,'val_kinds')).split('+').includes(k)).length),
+  goldTest:[GT.filter(r=>G(r,'val_gold')===1).length,GT.length],
+  gr,gu:g.length-gr,rr,ru:rd.length-rr,ran:last('ran').length,nocheck:E.length-chk.length,
+  agree:g.length+rd.length?(gr+rd.length-rr)/(g.length+rd.length):null,subRed:rd.filter(r=>G(r,'submitted')===1).length,
+  brokeChecked:B.filter(r=>G(r,'reg_checked')===1).length,brokeRed:B.filter(r=>G(r,'reg_red')===1).length,
+  wide:W.length,wideBroke:WB.length,wideMost:WB.filter(r=>G(r,'wide_broken')*2>=G(r,'wide_of')).length,wideRes:WB.filter(r=>G(r,'resolved')===1).length,
+  wideChecked:WB.filter(r=>G(r,'reg_checked')===1).length,wideRed:WB.filter(r=>G(r,'reg_red')===1).length,wideSub:WB.filter(r=>G(r,'submitted')===1).length,
+  wc:(()=>{const o={rb:0,rc:0,gb:0,gc:0,nb:0,nc:0};W.forEach(r=>{o[(G(r,'reg_checked')!==1?'n':G(r,'reg_red')===1?'r':'g')+(G(r,'wide_broken')>0?'b':'c')]++});return o})(),
+  calls:m('calls'),explore:m('c_explore'),edit:m('c_edit'),test:m('c_test'),llm:m('llm_calls'),dur:m('dur_s'),firstGold:m('first_gold_s'),
+  firstEdit:m('first_edit_s'),tokP:m('tok_prompt'),tokC:m('tok_completion'),peak:m('peak_prompt'),
+  maxPeak:R.length?Math.max(...R.map(r=>G(r,'peak_prompt')||0)):null,cut:cut.length,
+  cutPhase:['explore','edit','test','other'].map(k=>cut.filter(r=>G(r,'last_phase')===k).length)};
+ return cache[key]=s}
+const SOLVED={};fullFixed.forEach(r=>D.tasks.forEach((t,i)=>{if(r.res[i]==='1')SOLVED[t]=(SOLVED[t]||0)+1}));
+// per task with an example in its statement: in how many complete full fixed-env runs the example was run as given
+// before the first edit (first) / only after (late), only an adaptation of it was run (adapted), or nothing (never)
+const EXC={};fullFixed.forEach(r=>Object.entries(r.t).forEach(([t,row])=>{const v=G(row,'ex_run');if(v)(EXC[t]=EXC[t]||{first:0,late:0,adapted:0,never:0})[v]++}));
+const EXKIND={runnable:'runnable Python example',partial:'Python snippet only',none:'none'};
+const EXRUN={first:'run first',late:'run late',adapted:'adapted only',never:'never run'};
+// what a run did with a task's example: '' when the statement has none
+function exText(t,r){const k=NG(t,'ex_kind'),v=r?G(r,'ex_run'):'';return !k||k==='none'||!v?'':(k==='partial'?'snippet: ':'')+(EXRUN[v]||v)}
+function exTip(t,r){const k=NG(t,'ex_kind'),v=G(r,'ex_run');
+ return `The statement gives ${k==='partial'?'a Python snippet (not runnable as it stands)':'a runnable Python example'}${NG(t,'ex_net')?', but it calls another host: it cannot run offline as written':''}.<br>`+
+  (v==='never'?'<b>Never run:</b> nothing the agent ran contains it.':v==='adapted'?'<b>Not run as given:</b> the agent only ran code of its own that borrows from it.':
+   v==='first'?'<b>Run as given, before the first edit attempt.</b>':'<b>Run as given, but only after the first edit attempt.</b>')+
+  `<br>Most of the example it ever ran: ${G(r,'ex_sim')}% of its lines${G(r,'ex_verdict')?' · that run was '+G(r,'ex_verdict'):''}`}
+function exBadge(t,r){const x=exText(t,r);return x?`<span class="rx ${G(r,'ex_run')}" data-tip="${esc(exTip(t,r))}">${esc(x)}</span>`:''}
+
+// ------------------------------------------------------------------ small renderers
+const pctS=(a,b)=>b?Math.round(100*a/b)+'%':'–';
+const kf=x=>x==null?'–':x>=10000?Math.round(x/1000)+'k':x>=1000?(x/1000).toFixed(1)+'k':Math.round(x*10)/10;
+const frac=(a,b)=>b?`${a}<span class=den>${Math.round(100*a/b)}%</span>`:'–';
+const meter=(a,b)=>`<div class=meter><i style="width:${b?Math.max(0,Math.min(100,100*a/b)):0}%"></i></div>`;
+function statusTag(r){const st=r.status;return st==='complete'?'':`<span class="tag ${st.startsWith('INVALID')?'bad':'live'}">${esc(st.startsWith('INVALID')?'invalid':st)}</span>`}
+function stageCounts(s){const o=[];D.stages.forEach(k=>{const v=s.stage[k]||0;if(!v)return;const c=SCLS(k);const last=o[o.length-1];
+  if(c==='c-OTHER'&&last&&last.cls==='c-OTHER'){last.v+=v;last.name='Other';last.tip+=`, ${k} ${v}`}else o.push({k,cls:c,v,name:STAGE[k][0],tip:`${STAGE[k][1]}`})});return o}
+function segBar(s,thin){const parts=stageCounts(s),tot=parts.reduce((a,p)=>a+p.v,0);if(!tot)return '<span class=muted>–</span>';
+ return `<div class="segbar${thin?' thin':''}" role=img aria-label="${esc(parts.map(p=>p.name+' '+p.v).join(', '))}">`+parts.map(p=>
+  `<div class="${p.cls}" style="flex:${p.v} 1 0" data-tip="<b>${p.v}</b> of ${tot} (${pctS(p.v,tot)}) · ${esc(p.name)}<br>${esc(p.tip)}">${!thin&&p.v/tot>=.055?p.v:''}</div>`).join('')+'</div>'}
+function stageLegend(s){const parts=stageCounts(s),tot=parts.reduce((a,p)=>a+p.v,0);
+ return '<div class=legend>'+parts.map(p=>`<div><i class="${p.cls}"></i><b>${esc(p.name)}</b>${p.v/tot<.055?' ('+p.v+')':''} · ${esc(p.tip)}</div>`).join('')+'</div>'}
+function help(items){return `<details class=help><summary>How to read this</summary><ul>${items.map(i=>`<li>${i}</li>`).join('')}</ul></details>`}
+const LEVELHELP='Three levels against the <b>gold</b> patch (the task\'s reference patch without docs, examples and tests): <b>file</b> = a gold file, <b>function</b> = a gold function (innermost def or class around a gold changed line), <b>lines</b> = within 3 lines of a gold changed line. Each cell counts tasks that reached at least that level.';
+
+// sortable run table. cols: {h,t,g,type,v(s),cls}; type frac -> v returns [a,b]; pct -> ratio|null; num -> number|null|''; html -> {h,s}
+function runTable(host,id,cols,opts={}){
+ const runs=groupRuns().filter(r=>stat(r).n),so=state.sort[id];
+ const val=(c,s)=>{const v=c.v(s);if(c.type==='frac')return v&&v[1]?v[0]/v[1]:-1;if(c.type==='html')return v.s;return v==null||v===''?-1:v};
+ let rows=runs.map(r=>stat(r));
+ if(so&&cols[so.k])rows.sort((a,b)=>(val(cols[so.k],a)-val(cols[so.k],b))*so.dir);
+ const groups=[];cols.forEach(c=>{const g=c.g||'';if(groups.length&&groups[groups.length-1][0]===g)groups[groups.length-1][1]++;else groups.push([g,1])});
+ const hasG=groups.some(g=>g[0]);
+ let h='<div class=scroll><table class=t><thead>';
+ if(hasG)h+='<tr class=grp><th class=name style="border-left:0"></th>'+groups.map(([g,n])=>`<th colspan=${n}>${g}</th>`).join('')+'</tr>';
+ h+='<tr><th class="name s" data-k=-1>run</th>'+cols.map((c,i)=>{const first=i===0||cols[i-1].g!==c.g;
+  return `<th class="s ${c.type==='html'?'':'num'}${first&&hasG?' gl':''}" data-k=${i} title="${esc(c.t||'')}">${c.h}${so&&so.k===i?(so.dir>0?' ▲':' ▼'):''}</th>`}).join('')+'</tr></thead><tbody>';
+ h+=rows.map(s=>{const r=s.run,cls=(r.name===state.run?'cur':'')+(r.kind==='smoke'?' dim':'');
+  return `<tr class="${cls}"><td class=name><span class=runlink data-run="${esc(r.name)}" title="Open this run under One run">${esc(r.name)}</span>${statusTag(r)}</td>`+
+   cols.map((c,i)=>{const first=(i===0||cols[i-1].g!==c.g)&&hasG?' gl':'',v=c.v(s);
+    if(!s.d&&!c.raw)return `<td class="num${first}">–</td>`;
+    if(c.type==='frac'){const w=v&&v[1]?Math.round(100*v[0]/v[1]):0;return `<td class="num barc${first}${c.cls?' '+c.cls:''}" style="background-size:${w}% 68%">${v?frac(v[0],v[1]):'–'}</td>`}
+    if(c.type==='pct'){const w=v==null?0:Math.round(100*v);return `<td class="num barc${first}" style="background-size:${w}% 68%">${v==null?'–':w+'%'}</td>`}
+    if(c.type==='html')return `<td class="${first}">${v.h}</td>`;
+    return `<td class="num${first}">${v==null||v===''?'':c.fmt?c.fmt(v):v}</td>`}).join('')+'</tr>'}).join('');
+ h+='</tbody></table></div>';if(!rows.length)h='<div class=empty>No runs in this group for this task set.</div>';
+ host.innerHTML=h;
+ $$('th.s',host).forEach(th=>th.onclick=()=>{const k=+th.dataset.k;if(k<0){delete state.sort[id]}else{const cur=state.sort[id];
+  state.sort[id]={k,dir:cur&&cur.k===k?-cur.dir:-1}}save();render()});
+ $$('.runlink',host).forEach(a=>a.onclick=()=>{state.run=a.dataset.run;go(opts.to||'overview')})}
+
+// ------------------------------------------------------------------ Overview
+function delta(a,b,unit,goodUp=true){if(b==null||a==null)return '';const d=a-b;if(Math.abs(d)<1e-9)return `<span class="delta flat">±0</span>`;
+ const up=d>0;return `<span class="delta ${up===goodUp?'up':'down'}">${up?'▲ +':'▼ −'}${Math.abs(Math.round(d*10)/10)}${unit||''}</span>`}
+function runOptions(sel,none){return (none?'<option value="">(none)</option>':'')+['fixed','stock','kaggle'].map(env=>['full','smoke'].map(kind=>{
+  const rs=D.runs.filter(r=>r.env===env&&r.kind===kind);if(!rs.length)return '';
+  return `<optgroup label="${env} env · ${kind} runs">`+rs.map(r=>`<option${r.name===sel?' selected':''}>${esc(r.name)}</option>`).join('')+'</optgroup>'}).join('')).join('')}
+function renderOverview(host){
+ const run=RUN[state.run],cmp=RUN[state.cmp];if(!run){host.innerHTML='<div class=empty>No runs.</div>';return}
+ const s=stat(run),c=cmp?stat(cmp):null,n=s.n,cn=cmp?esc(cmp.name):'';
+ const vs=(a,b,u,g)=>c&&a!=null&&b!=null?`<div class=cmp>${delta(a,b,u,g)} <span class=muted>vs ${cn}</span></div>`:'';
+ let h=`<div class=pick><span class=runname>${esc(run.name)}</span>${c?`<span class=muted>compared with <b>${cn}</b></span>`:''}
+  <span class=muted>${esc(run.model)} · ${esc(run.env)} env${run.budget?' · tool-call budget '+esc(run.budget):''} · updated ${esc(run.updated)}${statusTag(run)}
+  · counting ${SETNAME[state.set]}${n<(SETS[state.set]?SETS[state.set].size:D.tasks.length)?` (${n} run so far)`:''}</span></div>`;
+ if(!n){host.innerHTML=h+'<div class=empty>This run has no tasks in the chosen task set.</div>';return}
+ h+=`<div class=kpis>
+  <div class="kpi hero"><div class=lab>Resolved</div><div class=val>${s.res}<small> / ${n}</small></div><div class=note>${pctS(s.res,n)} of tasks${vs(s.res,c&&c.res,' tasks')}</div></div>
+  <div class=kpi title="Tool results put a gold function in front of the model"><div class=lab>Saw the right function</div><div class=val>${s.seen[1]}<small> ${pctS(s.seen[1],n)}</small></div><div class=note>gold file shown: ${s.seen[0]}${vs(s.seen[1],c&&c.seen[1])}</div></div>
+  <div class=kpi title="An edit attempt, failed ones included, targeted a gold function"><div class=lab>Aimed an edit at it</div><div class=val>${s.aim[1]}<small> ${pctS(s.aim[1],n)}</small></div><div class=note>first attempt already there: ${s.first2}${vs(s.aim[1],c&&c.aim[1])}</div></div>
+  <div class=kpi title="The final patch changes a gold function"><div class=lab>Patched it</div><div class=val>${s.patch[1]}<small> ${pctS(s.patch[1],n)}</small></div><div class=note>of those resolved: ${pctS(s.R.filter(r=>G(r,'p_level')>=2&&G(r,'label')==='OK').length,s.patch[1])}${vs(s.patch[1],c&&c.patch[1])}</div></div>
+  <div class=kpi title="Share of the agent's green / red verdicts (its last check after its last edit) that match the grader"><div class=lab>Its own check agrees with the grader</div><div class=val>${s.agree==null?'–':Math.round(100*s.agree)+'%'}</div><div class=note>${s.gu} of ${s.gr+s.gu} green checks were wrong${vs(s.agree==null?null:100*s.agree,c&&c.agree!=null?100*c.agree:null,' pts')}</div></div></div>`;
+ h+='<div class=cards>';
+ // where tasks stop
+ h+=`<div class="card w12"><h3>Where tasks stop</h3><p class=sub>Every task counted once, at the first stage that failed. Read left to right: resolved, then failures from the latest stage (fix) back to the earliest (never found the file).</p>
+  <div class=segrow><div class=name title="${esc(run.name)}">${esc(run.name)}</div>${segBar(s)}${c?`<div class=name title="${cn}">${cn}</div>${segBar(c)}`:''}</div>${stageLegend(s)}</div>`;
+ // the statement's example
+ const nv=(ids,cls)=>ids.map(t=>`<span class="chip ${cls||''}" data-task="${t}" title="Open ${t}">${t}</span>`).join('');
+ h+=s.ex.n?`<div class="card w12"><h3>When the statement gives an example, does it run it?</h3><p class=sub>${s.ex.n} task${s.ex.n===1?'':'s'} here have a runnable Python example in the statement. Ran it = a check ran that example as given (at least 80% of its lines; extra lines around it are fine).</p>
+  <ul class=facts><li><span>Ran the example as given</span><b>${frac(s.ex.ran,s.ex.n)}${c&&c.ex.n?` <span class=muted>(${cn}: ${c.ex.ran} of ${c.ex.n})</span>`:''}</b></li>
+  <li><span>… before its first edit · only after an edit</span><b>${s.ex.first} · ${s.ex.late}</b></li>
+  <li><span>Did not run it: ran only its own adaptation · ran nothing like it</span><b>${s.ex.adapted} · <span class="rx never">${s.ex.never}</span></b></li>
+  <li><span>Resolved: when it ran the example · when it did not</span><b>${s.ex.okRan} of ${s.ex.ran} · ${s.ex.okNot} of ${s.ex.n-s.ex.ran}</b></li></ul>
+  ${s.ex.never+s.ex.adapted?`<div class=ids style="margin-top:8px"><span class=muted style="font-size:12.5px">Example given, not run (click for the task; grey = ran only an adaptation):</span><br>${nv(s.ex.neverIds,'nv')}${nv(s.ex.adaptedIds,'ad')}</div>`:''}</div>`:'';
+ // validation
+ h+=`<div class=card><h3>Does it check its work, and is the check right?</h3><p class=sub>The agent's last check after its last successful edit, against the grader (${s.edited} tasks with an edit).</p>
+  <table class=conf><tr><th></th><th>grader: resolved</th><th>grader: unresolved</th></tr>
+  <tr><th>its check: green</th><td class=agree><b>${s.gr}</b>right to stop</td><td class=wrong><b>${s.gu}</b>false pass</td></tr>
+  <tr><th>its check: red</th><td class=wrong><b>${s.rr}</b>false alarm</td><td class=agree><b>${s.ru}</b>knew it failed</td></tr></table>
+  <ul class=facts><li><span>Ran a check after its last edit</span><b>${frac(s.checked,s.edited)}</b></li>
+  <li><span>No verdict (ran clean, nothing says pass or fail) / no check at all</span><b>${s.ran} / ${s.nocheck}</b></li>
+  <li><span>Submitted although that check was red</span><b>${s.subRed}</b></li>
+  <li><span>Ran a check before its first edit</span><b>${frac(s.pre,s.d)}</b></li>
+  <li><span>Broke tests in the grader's files · ran existing tests after · saw red</span><b>${s.broke} · ${s.brokeChecked} · ${s.brokeRed}</b></li>
+  ${s.wide?'':`<li><span>Whole-suite regression check</span><b class=muted>not run for this run</b></li>`}</ul>
+  ${s.wide?`<h4>Did it break other code, and did it notice?</h4><p class=sub>The repo's whole test suite with each patch applied (${s.wide} tasks with a patch), against the agent's own last run of existing tests.</p>
+  <table class=conf><tr><th></th><th>suite: tests broke</th><th>suite: clean</th></tr>
+  <tr><th>its tests: red</th><td class=agree><b>${s.wc.rb}</b>saw the breakage</td><td class=wrong><b>${s.wc.rc}</b>false alarm</td></tr>
+  <tr><th>its tests: green</th><td class=wrong><b>${s.wc.gb}</b>missed it</td><td class=agree><b>${s.wc.gc}</b>right</td></tr>
+  <tr><th>ran no tests</th><td class=wrong><b>${s.wc.nb}</b>never looked</td><td><b>${s.wc.nc}</b>unchecked</td></tr></table>
+  <ul class=facts><li><span>Patches that break existing tests</span><b>${frac(s.wideBroke,s.wide)}</b></li>
+  <li><span>… break half the suite or more (the code no longer imports)</span><b>${s.wideMost}</b></li>
+  <li><span>… submitted anyway · resolved by the grader anyway</span><b>${s.wideSub} · ${s.wideRes}</b></li></ul>`:''}</div>`;
+ // by task type
+ const bucket=(title,fn,vals)=>{let o=`<div class=g>${title}</div>`;vals.forEach(([v,lab])=>{const T=s.ids.filter(t=>String(fn(t))===String(v));if(!T.length)return;
+   const ok=T.filter(t=>run.res[TI[t]]==='1').length;o+=`<div>${lab}</div>${meter(ok,T.length)}<div class=fig>${ok} / ${T.length}</div>`});return o};
+ h+=`<div class=card><h3>Which tasks it resolves</h3><p class=sub>Resolved / tasks of each kind in this run. Task properties are explained in the Task tab.</p><div class=mlist>`+
+  (HASJUDGE?bucket('How well the statement explains the issue (judged)',t=>NG(t,'judge_explains'),[[3,'precise'],[2,'clear'],[1,'vague'],[0,'nothing']])+
+   bucket('Can the tests be passed from the statement? (judged)',t=>NG(t,'judge_sufficient'),[[3,'yes'],[2,'likely'],[1,'unlikely'],[0,'no']]):
+   bucket('Statement clarity (rule-based)',t=>NG(t,'clarity'),[[3,'names code + example'],[2,'names gold code'],[1,'words only'],[0,'title or link only']]))+
+  bucket('Size of the reference fix',t=>NG(t,'gold_new')>0?'c':NG(t,'gold_files')>1?'m':NG(t,'gold_funcs')>1?'f':'1',[['1','1 file, 1 function'],['f','1 file, 2+ functions'],['m','several files'],['c','creates a file']])+
+  `</div></div>`;
+ // levels
+ const lv=(arr,carr)=>arr.map((v,i)=>`<div><div class=fig><b>${v}</b><span class=den>${pctS(v,n)}</span>${c?' '+delta(v,carr[i]):''}</div>${meter(v,n)}</div>`).join('');
+ h+=`<div class=card><h3>How precisely: file → function → lines</h3><p class=sub>Tasks that reached each level of the reference patch, at each step of the pipeline (of ${n}).</p>
+  <div class=levels><div></div><div class=h>gold file</div><div class=h>gold function</div><div class=h>gold lines (±3)</div>
+  <div class=r>Shown<small>in a tool result</small></div>${lv(s.seen,c&&c.seen)}
+  <div class=r>Aimed<small>by an edit attempt</small></div>${lv(s.aim,c&&c.aim)}
+  <div class=r>Patched<small>by the final patch</small></div>${lv(s.patch,c&&c.patch)}</div></div>`;
+ // budget
+ const ends=D.ends.filter(e=>s.end[e]).map(e=>`${e} ${s.end[e]}`).join(' · ');
+ h+=`<div class=card><h3>Budget and how episodes ended</h3><p class=sub>Medians per task.</p><ul class=facts>
+  <li><span>Wall time · first look at a gold file · first edit</span><b>${kf(s.dur)} s · ${kf(s.firstGold)} s · ${kf(s.firstEdit)} s</b></li>
+  <li><span>Tool calls: all · explore · edit · check</span><b>${kf(s.calls)} · ${kf(s.explore)} · ${kf(s.edit)} · ${kf(s.test)}</b></li>
+  <li><span>Failed edits per task (mean)</span><b>${s.editFail==null?'–':s.editFail.toFixed(1)}</b></li>
+  <li><span>Tokens: prompt · completion · largest prompt (limit 32k)</span><b>${kf(s.tokP)} · ${kf(s.tokC)} · ${kf(s.maxPeak)}</b></li>
+  <li><span>Ended by</span><b>${esc(ends)}</b></li>
+  <li><span>Cut by time, context or budget; mostly doing (explore / edit / check / other)</span><b>${s.cut}: ${s.cutPhase.join(' / ')}</b></li></ul></div>`;
+ h+='</div>';host.innerHTML=h;$$('.chip[data-task]',host).forEach(c=>c.onclick=()=>openTask(c.dataset.task))}
+
+// ------------------------------------------------------------------ run tables
+function renderRuns(host){
+ host.innerHTML=`<h2>All runs</h2><p class=lead>One row per run, counting ${SETNAME[state.set]}. Click a column to sort, a run name to open it under One run.</p>${help([
+  '<b>Task set</b> (top right): <b>valid 112</b> = tasks that can be graded with corrected dependencies, the set to compare <b>fixed env</b> runs on (<code>scripts/eval_fixed.sh</code>). <b>valid 47</b> = tasks gradeable in the stock sandbox, the only meaningful set for <b>stock env</b> runs (<code>scripts/eval.sh</code>). <b>all 129</b> adds tasks the harness cannot grade and two free passes (fastapi_14851 and fastapi_14077 pass with an empty patch under corrected dependencies; the first is also in valid 47).',
+  '<b>Resolved</b> = tasks whose tests all pass, of the tasks the run has finished. A run tagged <b>running</b> or <b>incomplete</b> has fewer tasks than planned; <b>invalid</b> = the model was never called (its 0 says nothing about the agent).',
+  '<b>Where tasks stop</b>: every task at the first stage that failed (hover a segment). The same colors are explained in Failures and in One run › Overview.',
+  '<b>Saw / aimed / patched</b>: tasks where a gold function was shown to the model, targeted by an edit attempt, changed by the final patch.',
+  '<b>Ran given example</b>: of the tasks whose statement contains a runnable Python example, the ones where the agent ran that example as given (details in the Validation tab and in Run detail).',
+  '<b>Check agrees</b>: share of the agent\'s own green / red verdicts that match the grader. <b>False pass</b>: green checks on unresolved tasks.',
+  'Single-run noise is about 6 tasks on valid 112 (the same pipeline scored 10 and 16): smaller differences need a replicate.'])}<div id=t-runs></div>`;
+ runTable($('#t-runs',host),'runs',[
+  {h:'tasks',t:'Tasks finished in the chosen task set',v:s=>s.n,raw:1},
+  {h:'resolved',type:'frac',t:'Resolved / tasks',v:s=>[s.res,s.n],raw:1},
+  {h:'where tasks stop',type:'html',t:'First stage that failed, per task',v:s=>({h:segBar(s,true),s:s.res})},
+  {h:'saw fn',type:'frac',t:'A gold function was shown to the model',v:s=>[s.seen[1],s.n]},
+  {h:'aimed fn',type:'frac',t:'An edit attempt targeted a gold function',v:s=>[s.aim[1],s.n]},
+  {h:'patched fn',type:'frac',t:'The final patch changes a gold function',v:s=>[s.patch[1],s.n]},
+  {h:'ran given example',type:'frac',t:'Of the tasks whose statement gives a runnable Python example: a check ran that example as given',v:s=>[s.ex.ran,s.ex.n]},
+  {h:'check agrees',type:'pct',t:'Share of its green / red verdicts that match the grader',v:s=>s.agree},
+  {h:'false pass',t:'Its last check was green, the task is unresolved',v:s=>s.gu},
+  {h:'broke tests',t:'Tasks whose patch fails tests (in the grader\'s files) that pass on base',v:s=>s.broke},
+  {h:'time s',t:'Median wall time per task',v:s=>s.dur,fmt:kf},{h:'calls',t:'Median tool calls per task',v:s=>s.calls,fmt:kf},
+  {h:'errors',t:'Harness errors before the model ran',v:s=>s.err||'',raw:1},
+  {h:'updated',type:'html',v:s=>({h:`<span class=muted>${esc(s.run.updated)}</span>`,s:Date.parse(s.run.updated)||0})}])}
+function renderLoc(host){
+ host.innerHTML=`<h2>2 · Localization: did it find where to work?</h2><p class=lead>Measured from the trace, so it does not depend on an edit succeeding.</p>${help([LEVELHELP,
+  '<b>Shown</b>: the best level that tool results put in front of the model (output of calls that name a gold file, matched line by line against the base file).',
+  '<b>Aimed</b>: the best level any edit <i>attempt</i> targeted, failed attempts included. <b>First try</b> = the first attempt was already at a gold function or gold lines.',
+  '<b>File precision</b> = gold files / all source files the attempts targeted, averaged over tasks with an attempt.',
+  '<b>First gold look / first edit</b>: median seconds until a call first named a gold file / until the first edit.'])}<div id=t-loc></div>`;
+ const L=(k,g)=>[0,1,2].map(i=>({h:['file','function','lines'][i],g,type:'frac',v:s=>[s[k][i],s.n]}));
+ runTable($('#t-loc',host),'loc',[{h:'tasks',v:s=>s.n,raw:1},...L('seen','shown to the model'),...L('aim','aimed at by an edit attempt'),
+  {h:'first try',g:'aimed at by an edit attempt',type:'frac',v:s=>[s.first2,s.n]},{h:'file precision',g:'aimed at by an edit attempt',type:'pct',v:s=>s.aimPrec},
+  {h:'first gold look s',g:'speed (median)',v:s=>s.firstGold,fmt:kf},{h:'first edit s',g:'speed (median)',v:s=>s.firstEdit,fmt:kf},
+  {h:'resolved',g:'outcome',type:'frac',v:s=>[s.res,s.n],raw:1}])}
+function renderEdit(host){
+ host.innerHTML=`<h2>3 · Edit: is the final patch in the right place, and right?</h2><p class=lead>The submitted patch against the reference patch and the grader's tests.</p>${help([LEVELHELP,
+  '<b>All files</b> = the patch changes every gold file. <b>Fn recall</b> = gold functions it changes / all gold functions, averaged over tasks. <b>File precision</b> = gold files / source files it changes. <b>Gold lines</b> = mean share of the gold patch\'s added lines that the patch also adds.',
+  '<b>Target tests</b> = tests in the task\'s test patch that fail on the base code and pass with the gold patch (baseline: <span id=dbase></span>). <b>Partial</b> = not resolved, but at least one target test passes. <b>Tests fixed</b> = mean share of target tests passing. <b>Broke tests</b> = the patch fails a test that passed on base.',
+  '<b>Failed edits</b> = mean number of edit calls per task that changed nothing (text not found, parse error, bad range).'])}<div id=t-edit></div>`;
+ $('#dbase',host).textContent=D.baseline.fixed;
+ const L=[0,1,2].map(i=>({h:['file','function','lines'][i],g:'final patch reaches',type:'frac',v:s=>[s.patch[i],s.n]}));
+ runTable($('#t-edit',host),'edit',[{h:'tasks',v:s=>s.n,raw:1},...L,{h:'all files',g:'against the gold patch',type:'frac',v:s=>[s.allFiles,s.n]},
+  {h:'fn recall',g:'against the gold patch',type:'pct',v:s=>s.fnRecall},{h:'file precision',g:'against the gold patch',type:'pct',v:s=>s.filePrec},
+  {h:'gold lines',g:'against the gold patch',type:'pct',v:s=>s.goldSim},{h:'failed edits',g:'mechanics',v:s=>s.editFail,fmt:x=>x.toFixed(1)},
+  {h:'resolved',g:'tests',type:'frac',v:s=>[s.res,s.n],raw:1},{h:'partial',g:'tests',type:'frac',v:s=>[s.partial,s.n]},
+  {h:'tests fixed',g:'tests',type:'pct',v:s=>s.testsFixed},{h:'broke tests',g:'tests',type:'frac',v:s=>[s.broke,s.n]}])}
+function renderVal(host){
+ host.innerHTML=`<h2>4 · Validation: does it check its work, and did it break other code?</h2><p class=lead>Whether the agent ran the example the statement gives, what it ran after its last successful edit, and whether its verdict matches the grader.</p>${help([
+  'A <b>check</b> = running code: <b>suite</b> (existing tests: pytest, the <code>tests</code> helper), <b>script</b> (its own repro, <code>python -c</code>, a probe), <b>tool</b> (a check / verify skill script). Verdict: green (tests passed or a PASS line), red (failures, traceback, non-zero exit), no verdict (exit 0 and nothing that says pass or fail). Checks that never started do not count.',
+  '<b>The statement\'s example</b>: when the statement gives a runnable Python example (a block that parses and imports the package; <code>scripts/eval/repro.py</code>), does the agent run it? <b>Example given</b> = such tasks. <b>Ran it</b> = a check ran the example as given: at least 80% of its lines are in the code that ran (lines added around it, such as a call or a print, do not matter). <b>First</b> = before the first edit attempt on a source file, <b>late</b> = only after. <b>Adapted only</b> = it never ran the example, only code of its own that borrows from it (at least half of its lines or of its distinctive names and strings). <b>Never</b> = nothing it ran contains it. The tasks behind these numbers are named in Run detail.',
+  '<b>Check before first edit</b> = ran any check before its first edit attempt. <b>Edited</b> = tasks with a successful edit of a source file; the next columns are about those. <b>Checked</b> = ran a check after its last successful edit. <b>Grader\'s file</b> = such a check ran a test file the grader uses (of the edited tasks where one exists on base).',
+  '<b>Is its check right?</b> The last check after the last edit against the grader. <b>Agree</b> = share of green / red verdicts that match. <b>Green, unresolved</b> is a false pass. <b>Submitted on red</b> = called submit_patch although that check was red.',
+  '<b>Regressions, grader\'s files</b>: the patch fails tests that pass on base, among the task\'s own test files only (the grader runs nothing else). Of those tasks: <b>ran tests</b> = existing tests ran after the last edit, <b>saw red</b> = that run was red.',
+  '<b>Regressions, whole suite</b> (only for runs where <code>scripts/eval/fullsuite/run.sh</code> was run; blank otherwise): the repo\'s whole existing test suite with the patch applied. A test counts as broken when it passes on base in two runs, still passes with the gold patch, and fails with the agent\'s patch. <b>patches</b> = tasks with a source patch (the rest have nothing to break). <b>broke ≥ half</b> = at least half of the suite fails: the patched code no longer imports (syntax or import error). <b>resolved anyway</b> = the grader passed the task although other tests broke; it only runs the task\'s own test files. <b>submitted</b> = called submit_patch on such a patch. Against the agent\'s own last run of existing tests after its last edit: <b>saw it</b> = that run was red, <b>missed it</b> = it was green, <b>never looked</b> = it ran none; <b>false alarm</b> = red although the suite is clean.'])}<div id=t-val></div>`;
+ const gR="the statement's example: did it run it?",gA='checks its work',gB='last check vs. grader',gC="regressions: grader's files",gD='regressions: whole suite';
+ runTable($('#t-val',host),'val',[{h:'tasks',v:s=>s.n,raw:1},
+  {h:'example given',g:gR,t:'Tasks whose statement gives a runnable Python example',v:s=>s.ex.n},
+  {h:'ran it',g:gR,type:'frac',t:'A check ran the example as given (first + late)',v:s=>[s.ex.ran,s.ex.n]},
+  {h:'first',g:gR,t:'Ran it as given before the first edit attempt',v:s=>s.ex.n?s.ex.first:''},
+  {h:'late',g:gR,t:'Ran it as given, but only after the first edit attempt',v:s=>s.ex.n?s.ex.late:''},
+  {h:'adapted only',g:gR,t:'Never ran the example itself, only code of its own that borrows from it',v:s=>s.ex.n?s.ex.adapted:''},
+  {h:'never',g:gR,t:'Nothing it ran contains the example',v:s=>s.ex.n?s.ex.never:''},
+  {h:'check before first edit',g:gA,type:'frac',t:'Ran any check before its first edit attempt',v:s=>[s.pre,s.d]},
+  {h:'edited',g:gA,type:'frac',v:s=>[s.edited,s.d]},
+  {h:'checked',g:gA,type:'frac',v:s=>[s.checked,s.edited]},{h:'suite',g:gA,v:s=>s.kinds[0]||''},{h:'script',g:gA,v:s=>s.kinds[1]||''},{h:'tool',g:gA,v:s=>s.kinds[2]||''},
+  {h:"grader's file",g:gA,type:'frac',v:s=>s.goldTest},
+  {h:'agree',g:gB,type:'pct',v:s=>s.agree},{h:'green, resolved',g:gB,v:s=>s.gr},{h:'green, unresolved',g:gB,v:s=>s.gu},{h:'red, resolved',g:gB,v:s=>s.rr},
+  {h:'red, unresolved',g:gB,v:s=>s.ru},{h:'no verdict',g:gB,v:s=>s.ran},{h:'no check',g:gB,v:s=>s.nocheck},{h:'submitted on red',g:gB,v:s=>s.subRed},
+  {h:'broke tests',g:gC,v:s=>s.broke},{h:'ran tests',g:gC,v:s=>s.broke?s.brokeChecked:''},{h:'saw red',g:gC,v:s=>s.broke?s.brokeRed:''},
+  {h:'patches',g:gD,v:s=>s.wide||''},{h:'broke tests',g:gD,type:'frac',v:s=>s.wide?[s.wideBroke,s.wide]:null},{h:'broke ≥ half',g:gD,v:s=>s.wide?s.wideMost:''},
+  {h:'resolved anyway',g:gD,v:s=>s.wide?s.wideRes:''},{h:'submitted',g:gD,v:s=>s.wide?s.wideSub:''},{h:'saw it',g:gD,v:s=>s.wide?s.wc.rb:''},{h:'missed it',g:gD,v:s=>s.wide?s.wc.gb:''},
+  {h:'never looked',g:gD,v:s=>s.wide?s.wc.nb:''},{h:'false alarm',g:gD,v:s=>s.wide?s.wc.rc:''}])}
+function renderFail(host){
+ const runs=groupRuns().map(stat).filter(s=>s.d);
+ const st=D.stages.filter(k=>runs.some(s=>s.stage[k])),lab=D.labels.filter(k=>runs.some(s=>s.label[k])),en=D.ends.filter(k=>runs.some(s=>s.end[k]));
+ const FL=[['verified','verified'],['vwrong','verified, wrong'],['edit_loop','edit loop'],['repeats','repeats'],['no_test_after_edit','no test after edit'],
+  ['collect_error','collect error'],['test_crash','test crash'],['nudged','nudged']];
+ host.innerHTML=`<h2>Failures: where and why</h2><p class=lead>Each task has one failed stage (the pipeline view) and one label (the older, patch-based view), plus how the episode ended and warning flags.</p>${help([
+  '<b>First stage that failed</b>: '+D.stages.map(k=>`<span class="st ${SCLS(k)}">${k}</span> ${esc(STAGE[k][1])}`).join(' · ')+'.',
+  '<b>Label</b> (first match): OK resolved · PARTIAL right spot, some target tests pass · REGRESSION right spot, breaks passing tests · WRONG-FIX right spot, no target test passes · WRONG-SPOT gold file, wrong function and lines · SEARCH patch misses every gold file · NO-PATCH no change to a non-test file · UNGRADED patch but no grader log · NO-MODEL harness error before the model ran.',
+  '<b>End</b>: submitted, stopped (answered without submit_patch), no_submit, time (8-minute limit), overflow (32k context), tool / turn budget, harness error.',
+  '<b>Flags</b>: verified = a passing test run after its last successful edit · verified, wrong = verified but not resolved · edit loop = 3+ failed edits in a row · repeats = 5+ repeated identical calls · collect error = the patch makes a test file fail to import · test crash = grader log without a pytest summary · nudged = 3+ harness nudges.'])}<div id=t-fail></div>`;
+ runTable($('#t-fail',host),'fail',[{h:'tasks',v:s=>s.n,raw:1},{h:'',type:'html',g:'first stage that failed',v:s=>({h:segBar(s,true),s:s.res})},
+  ...st.map(k=>({h:`<span class="st ${SCLS(k)}">${k}</span>`,g:'first stage that failed',t:STAGE[k][0]+': '+STAGE[k][1],v:s=>s.stage[k]||''})),
+  ...lab.map(k=>({h:k,g:'label',v:s=>s.label[k]||''})),...en.map(k=>({h:k,g:'episode ended by',v:s=>s.end[k]||''})),
+  ...FL.map(([k,n])=>({h:n,g:'flags',v:s=>s.flags[k]||''}))])}
+function renderBudget(host){
+ host.innerHTML=`<h2>Budget</h2><p class=lead>Medians per task: tool calls, time and tokens.</p>${help([
+  '<b>Explore / edit / check</b>: tool calls by kind (check includes writing a repro under /tmp and check / verify skills). <b>Failed edits</b> is a mean per task.',
+  '<b>Tokens</b>: prompt and completion tokens summed over all model calls (the prompt is re-sent every call, so prompt tokens grow with turns × context). <b>Peak</b> = largest single prompt (limit 32k); <b>max peak</b> = the largest in the run.',
+  '<b>Cut</b>: tasks that ended by time, context overflow or a budget, and what they were mostly doing in their last fifth of calls (explore / edit / check / other).'])}<div id=t-budget></div>`;
+ runTable($('#t-budget',host),'budget',[{h:'tasks',v:s=>s.n,raw:1},{h:'all',g:'tool calls',v:s=>s.calls,fmt:kf},{h:'explore',g:'tool calls',v:s=>s.explore,fmt:kf},
+  {h:'edit',g:'tool calls',v:s=>s.edit,fmt:kf},{h:'check',g:'tool calls',v:s=>s.test,fmt:kf},{h:'failed edits',g:'tool calls',v:s=>s.editFail,fmt:x=>x.toFixed(1)},
+  {h:'model calls',g:'tool calls',v:s=>s.llm,fmt:kf},{h:'wall',g:'time (s)',v:s=>s.dur,fmt:kf},{h:'first gold look',g:'time (s)',v:s=>s.firstGold,fmt:kf},
+  {h:'first edit',g:'time (s)',v:s=>s.firstEdit,fmt:kf},{h:'prompt',g:'tokens',v:s=>s.tokP,fmt:kf},{h:'completion',g:'tokens',v:s=>s.tokC,fmt:kf},
+  {h:'peak',g:'tokens',v:s=>s.peak,fmt:kf},{h:'max peak',g:'tokens',v:s=>s.maxPeak,fmt:kf},{h:'cut',g:'ended early',v:s=>s.cut||''},
+  {h:'x / e / c / o',g:'ended early',type:'html',v:s=>({h:s.cut?s.cutPhase.join(' / '):'',s:s.cut})},{h:'resolved',g:'outcome',type:'frac',v:s=>[s.res,s.n],raw:1}])}
+
+// ------------------------------------------------------------------ Task tab
+const SOLVN={yes:'yes',hidden:'needs hidden names',free:'free pass',no:'not gradeable'};
+const JE=['nothing','vague','clear','precise'],JR=['none','in words / partial','runnable or exact'],JL=['names no code','something to search','file / function'],JS=['no','unlikely','likely','yes'];
+// task properties (stage 1) that tasks can be grouped by: [key, full name, short name, task -> value, [[value, label, short label]]]
+function taskProps(){
+ const P=[];
+ if(HASJUDGE)P.push(['suff','Can the tests be passed from the statement? (judged)','Tests passable from the statement',t=>NG(t,'judge_sufficient'),[[3,'3 yes','yes'],[2,'2 likely','likely'],[1,'1 unlikely','unlikely'],[0,'0 no','no']]],
+  ['expl','Does it explain the issue? (judged)','How well it explains the issue',t=>NG(t,'judge_explains'),[[3,'3 precise','precise'],[2,'2 clear','clear'],[1,'1 vague','vague'],[0,'0 nothing','nothing']]],
+  ['repro','Reproducible example? (judged)','Reproducible example',t=>NG(t,'judge_repro'),[[2,'2 runnable or exact input → output','runnable or exact input → output'],[1,'1 scenario in words or a partial snippet','in words or a partial snippet'],[0,'0 none','none']]],
+  ['loc','Says where to work? (judged)','Says where to work',t=>NG(t,'judge_locates'),[[2,'2 names the file, function or class','names the file, function or class'],[1,'1 names something to search for','names something to search for'],[0,'0 names no code','names no code']]]);
+ P.push(['solv','Solvable? (rules)','Solvable',t=>NG(t,'solvable'),[['yes','yes'],['hidden','gradeable, but the tests need names or strings the statement never gives','tests need names the statement never gives'],['free','the empty patch already passes'],['no','the harness cannot grade it']]],
+  ['kind','Kind of change','Kind of change',t=>NG(t,'kind'),['bug','feature','refactor','docs','deps','other'].map(k=>[k,k])],
+  ['size','Size of the reference fix','Size of the reference fix',t=>NG(t,'gold_new')>0?'c':NG(t,'gold_files')>1?'m':NG(t,'gold_funcs')>1?'f':'1',[['1','1 file, 1 function'],['f','1 file, 2+ functions'],['m','several files'],['c','creates a file']]],
+  ['clar','Statement clarity (rules)','Statement clarity (rules)',t=>NG(t,'clarity'),[[3,'3 names gold code + code block or traceback'],[2,'2 names code the gold patch touches'],[1,'1 words only'],[0,'0 title or link only']]],
+  ['ex','Example in the statement (rules)','Example in the statement (rules)',t=>NG(t,'example'),[['python','runnable-looking Python block'],['code','other code block'],['error','exception name or traceback only'],['none','none']]],
+  ['exk','Example to run in the statement (rules)','Example to run in the statement',t=>NG(t,'ex_kind'),[['runnable','runnable Python example (parses, imports the package)','runnable Python example'],['partial','Python snippet only'],['none','none']]],
+  ['repo','Repository','Repository',t=>NG(t,'repo'),[...new Set(D.tasks.map(t=>NG(t,'repo')))].sort().map(k=>[k,k])]);
+ return P}
+function renderTask(host){
+ const run=RUN[state.run],T=D.tasks.filter(inSet),nf=fullFixed.length;
+ const B=taskProps().filter(p=>p[0]!=='repo').map(p=>[p[1],p[3],p[4]]);
+ let rows='';B.forEach(([name,fn,vals])=>{let first=true;vals.forEach(([v,lab])=>{const S=T.filter(t=>String(fn(t))===String(v));if(!S.length)return;
+  const any=S.filter(t=>SOLVED[t]).length,mean=S.reduce((a,t)=>a+(SOLVED[t]||0),0)/S.length;
+  const R=run?S.filter(t=>run.t[t]).map(t=>run.t[t]):[],n=R.length,ge=(c,k)=>R.filter(r=>G(r,c)!==''&&G(r,c)>=k).length,ok=run?S.filter(t=>run.res[TI[t]]==='1').length:0;
+  const bc=(a,b)=>`<td class="num barc" style="background-size:${b?Math.round(100*a/b):0}% 68%">${frac(a,b)}</td>`;
+  rows+=`<tr${first?' style="box-shadow:inset 0 2px 0 var(--grid)"':''}><td>${first?'<b>'+esc(name)+'</b>':''}</td><td>${esc(lab)}</td><td class=num>${S.length}</td>`+
+   `<td class="num gl barc" style="background-size:${Math.round(100*any/S.length)}% 68%">${frac(any,S.length)}</td><td class=num>${mean.toFixed(1)}</td>`+
+   `<td class="num gl">${n}</td>${bc(ge('seen',2),n)}${bc(ge('aim',2),n)}${bc(ge('p_level',2),n)}${bc(ok,n)}</tr>`;first=false})});
+ host.innerHTML=`<h2>1 · The task: is it solvable, clearly explained, with an example?</h2><p class=lead>Properties of the tasks themselves, independent of any agent, and how they relate to results.</p>${help([
+  '<b>Rules</b> columns come from <code>scripts/eval/task_nature.py</code> (computed from the statement, gold patch, test patch and the validity check; no model). <b>Judged</b> columns come from a one-off rubric pass by a model over all 129 statements (<code>scripts/eval/judge.py</code>, scores and reasons in <code>task_lists/task_judge.csv</code>).',
+  '<b>Hidden</b> = gradeable, but the tests use names (a new function, class, constant or module) or exact message strings that the fix must introduce and the statement never mentions.',
+  '<b>Judged scores</b>: explains 0 nothing / 1 vague / 2 clear / 3 precise · example 0 none / 1 in words or partial / 2 runnable or exact · where 0 no code named / 1 something to search for / 2 the file, function or class · sufficient (with the gold patch and tests in view: could a fix written from the statement pass them?) 0 no / 1 unlikely / 2 likely / 3 yes.',
+  '<b>Example to run</b> (rules, <code>scripts/eval/repro.py</code>): <b>runnable</b> = the statement has a Python block that parses and imports the repository\'s package, so it can be pasted into a file and run; <b>partial</b> = Python snippets only. <b>ran it</b> in the task list = in how many of the complete full fixed-env runs the example was run as given before the first edit / only after an edit / only adapted / never.',
+  '<b>Targets</b> = tests that fail on base and pass with gold. <b>Guards</b> = tests in the grader\'s files that pass on base (0 = the grader cannot show a regression). <b>Suite</b> = tests of the repo\'s whole suite that pass on base.',
+  `<b>Solved by</b> counts the ${nf} complete full fixed-env runs that resolved the task. The right-hand columns are the run chosen under One run.`])}
+  <div class=scroll style="margin-bottom:16px"><table class=t><thead><tr class=grp><th colspan=3 style="border-left:0"></th><th colspan=2>all ${nf} complete full fixed-env runs</th><th colspan=5>${run?esc(run.name):''}</th></tr>
+  <tr><th>task property</th><th>value</th><th class=num>tasks</th><th class="num gl">solved by any run</th><th class=num>mean runs solving it</th><th class="num gl">ran</th>
+  <th class=num>saw gold function</th><th class=num>aimed at it</th><th class=num>patched it</th><th class=num>resolved</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <div class=bar-tools><b>All tasks</b><input type=search id=tq placeholder="filter by id, title, kind…" value="${esc(state.tq)}"><span class=muted>click a row for the task's details</span></div><div id=t-tasks></div>`;
+ const inp=$('#tq',host);inp.oninput=()=>{state.tq=inp.value;save();taskTable($('#t-tasks',host))};taskTable($('#t-tasks',host))}
+const TCOLS=[['task','task'],['solvable','solvable'],['je','explains',1],['jr','example',1],['jl','where',1],['js','sufficient',1],['missing','what the statement lacks'],
+ ['clarity','clarity (rules)',1],['example','example (rules)'],['exk','example to run'],['exrun','ran it: first / late / adapted / never'],['kind','kind'],['targets','targets',1],['guards','guards',1],['suite','suite',1],
+ ['gold','gold fix'],['solved','solved by',1],['title','title']];
+function tval(t,c){switch(c){case 'task':return t;case 'je':return NG(t,'judge_explains');case 'jr':return NG(t,'judge_repro');case 'jl':return NG(t,'judge_locates');
+ case 'js':return NG(t,'judge_sufficient');case 'missing':return NG(t,'judge_missing')||[NG(t,'why'),NG(t,'hidden')].filter(Boolean).join(' · ');
+ case 'suite':return NG(t,'suite_tests');case 'gold':return `${NG(t,'gold_files')} file${NG(t,'gold_files')==1?'':'s'}, ${NG(t,'gold_funcs')} fn, ${NG(t,'gold_lines')} lines`;
+ case 'solved':return SOLVED[t]||0;case 'exk':return NG(t,'ex_kind')==='none'?'':NG(t,'ex_kind')+(NG(t,'ex_net')?' (needs network)':'');
+ case 'exrun':return EXC[t]?`${EXC[t].first} / ${EXC[t].late} / ${EXC[t].adapted} / ${EXC[t].never}`:'';default:return NG(t,c)}}
+function taskTable(host){
+ const q=state.tq.toLowerCase(),so=state.sort.tasks||{k:'task',dir:1};
+ let T=D.tasks.filter(inSet).filter(t=>!q||(t+' '+NG(t,'title')+' '+NG(t,'kind')+' '+NG(t,'solvable')+' '+NG(t,'judge_missing')).toLowerCase().includes(q));
+ if(so.k!=='task')T.sort((a,b)=>{let x=tval(a,so.k),y=tval(b,so.k);if(so.k==='gold'){x=+NG(a,'gold_lines');y=+NG(b,'gold_lines')}
+  if(so.k==='exrun'){x=EXC[a]?EXC[a].first+EXC[a].late:'';y=EXC[b]?EXC[b].first+EXC[b].late:''}
+  if(x==='')x=-1;if(y==='')y=-1;return (x<y?-1:x>y?1:0)*so.dir});else if(so.dir<0)T.reverse();
+ host.innerHTML=`<div class=scroll><table class=t><thead><tr>${TCOLS.filter(c=>HASJUDGE||!['je','jr','jl','js'].includes(c[0])).map(([k,n,num])=>
+  `<th class="s${k==='task'?' name':''}${num?' num':''}" data-k="${k}">${n}${so.k===k?(so.dir>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>`+
+  T.map(t=>'<tr data-task="'+t+'" style="cursor:pointer">'+TCOLS.filter(c=>HASJUDGE||!['je','jr','jl','js'].includes(c[0])).map(([k,,num])=>
+   `<td class="${k==='task'?'name':k==='missing'||k==='title'?'wrap':num?'num':''}">${esc(tval(t,k))}</td>`).join('')+'</tr>').join('')+'</tbody></table></div>';
+ $$('th.s',host).forEach(th=>th.onclick=()=>{const k=th.dataset.k;state.sort.tasks={k,dir:so.k===k?-so.dir:(k==='task'?1:-1)};save();taskTable(host)});
+ $$('tr[data-task]',host).forEach(tr=>tr.onclick=()=>openTask(tr.dataset.task))}
+
+// ------------------------------------------------------------------ Tasks x runs
+function renderMatrix(host){
+ const runs=groupRuns().filter(r=>stat(r).n),q=state.mq.toLowerCase(),mode=state.cell;
+ const T=D.tasks.filter(inSet).filter(t=>runs.some(r=>r.res[TI[t]]!==' ')).filter(t=>!q||t.toLowerCase().includes(q))
+  .filter(t=>mode!=='example'||(NG(t,'ex_kind')&&NG(t,'ex_kind')!=='none'));
+ const strip=n=>state.group==='fixed'?n.replace('_fixed129',''):n;
+ let h=`<h2>Tasks × runs</h2><p class=lead>One row per task, one column per run. Click a task for its details, a run name to open it in Run detail, a cell to open that run's trace of the task in the LLM visualizer.</p>
+  <div class=bar-tools><label class=ctl>Cells show <span class=seg id=cellseg>${[['outcome','resolved'],['stage','failed stage'],['label','label'],['example','example run']].map(([v,n])=>
+  `<button data-v=${v} aria-pressed=${mode===v}>${n}</button>`).join('')}</span></label><input type=search id=mq placeholder="filter tasks…" value="${esc(state.mq)}">
+  <span class=muted>${mode==='stage'?D.stages.map(k=>`<span class="st ${SCLS(k)}">${SABBR[k]}</span> ${esc(STAGE[k][0])}`).join(' &nbsp; '):
+   mode==='label'?Object.entries(LABBR).map(([k,v])=>`<b>${v}</b> ${k}`).join(' · '):
+   mode==='example'?'only tasks whose statement gives a Python example · <span class="rx first">1</span> ran it as given before the first edit · <span class="rx late">L</span> only after · <span class="rx adapted">a</span> ran only an adaptation · <span class="rx never">✗</span> ran nothing like it · faded = the statement only has a snippet · hover a task for the kind of example':'<b>✓</b> resolved · <b>·</b> not resolved · <b>E</b> harness error before the model ran · blank = not run'}</span></div>`;
+ h+='<div class=scroll><table class="t mx"><thead><tr><th class=name>task</th><th class=num title="Complete full fixed-env runs that resolved it">solved by</th>'+
+  runs.map(r=>`<th class=rot title="${esc(r.name)}"><div class=runlink data-run="${esc(r.name)}">${esc(strip(r.name))}</div></th>`).join('')+'</tr></thead><tbody>';
+ h+=T.map(t=>{const i=TI[t];return `<tr><td class=name data-task="${t}"${mode==='example'?` data-tip="${esc(EXKIND[NG(t,'ex_kind')]||'')}${NG(t,'ex_net')?' · calls another host, not runnable offline as written':''} · ${NG(t,'ex_lines')} lines"`:''}>${t}</td><td class=num>${SOLVED[t]||''}</td>`+runs.map(r=>{const c=r.res[i],d=r.t[t];
+   if(c===' ')return '<td class=c></td>';
+   const lk=hasTrace(r,t)?' l':'',more=lk?'<br>click: open the trace':'';
+   const tip=(d?`${esc(r.name)}<br><b>${esc(G(d,'stage'))}</b> ${esc((STAGE[G(d,'stage')]||[''])[0])} · label ${esc(G(d,'label'))} · end ${esc(G(d,'end'))}<br>shown ${G(d,'seen')} · aimed ${G(d,'aim')} · patch ${G(d,'p_level')} (of 3) · ${G(d,'calls')} calls · ${G(d,'dur_s')} s`:esc(r.name))+more;
+   if(mode==='stage'&&d)return `<td class="c sg ${SCLS(G(d,'stage'))}${lk}" data-tip="${tip}">${SABBR[G(d,'stage')]||'?'}</td>`;
+   if(mode==='label'&&d)return `<td class="c ${c==='1'?'y':c==='E'?'e':''}${lk}" data-tip="${tip}">${LABBR[G(d,'label')]||'?'}</td>`;
+   if(mode==='example'){const v=d?G(d,'ex_run'):'';if(!v)return `<td class="c n${lk}" data-tip="${tip}">?</td>`;
+    return `<td class="c ${v==='first'?'y':v==='late'?'xl':v==='adapted'?'xa':'xn'}${NG(t,'ex_kind')==='partial'?' xp':''}${lk}" data-tip="${esc(r.name)}<br>${exTip(t,d)}<br>${c==='1'?'resolved':'not resolved'}${more}">${v==='first'?'1':v==='late'?'L':v==='adapted'?'a':'✗'}</td>`}
+   return `<td class="c ${c==='1'?'y':c==='E'?'e':'n'}${lk}" data-tip="${tip}">${c==='1'?'✓':c==='E'?'E':'·'}</td>`}).join('')+'</tr>'}).join('');
+ h+=`</tbody><tfoot><tr><td class=name>${mode==='example'?'ran the example as given / tasks':'resolved / ran'}</td><td></td>`+runs.map(r=>{let a=0,b=0;T.forEach(t=>{const c=r.res[TI[t]];if(c!==' '){b++;
+   if(mode==='example'?(r.t[t]&&['first','late'].includes(G(r.t[t],'ex_run'))):c==='1')a++}});
+  return `<td class=num style="font-size:11.5px;padding:2px 3px">${a}/${b}</td>`}).join('')+'</tr></tfoot></table></div>';
+ host.innerHTML=h;
+ $$('#cellseg button',host).forEach(b=>b.onclick=()=>{state.cell=b.dataset.v;save();renderMatrix(host)});
+ const inp=$('#mq',host);inp.oninput=()=>{state.mq=inp.value;save();const p=inp.selectionStart;renderMatrix(host);const n=$('#mq',host);n.focus();n.setSelectionRange(p,p)};
+ $$('td[data-task]',host).forEach(td=>td.onclick=()=>openTask(td.dataset.task));
+ $('table.mx tbody',host).onclick=e=>{const td=e.target.closest('td.c.l');if(!td)return;const u=traceUrl(runs[td.cellIndex-2],td.parentNode.firstChild.dataset.task);if(u)window.open(u,'_blank','noopener')};
+ $$('.runlink',host).forEach(a=>a.onclick=()=>{state.run=a.dataset.run;go('detail')})}
+
+// ------------------------------------------------------------------ Run detail
+// [key, header, numeric, group]: group 'task' = properties of the task itself, 'run' = what this run did
+const DCOLS=[['task','task'],['stage','result'],
+ ['n_title','title',0,'task'],['n_kind','kind',0,'task'],['n_expl','explains',0,'task'],['n_repro','example',0,'task'],['n_loc','says where',0,'task'],['n_suff','passable',0,'task'],['n_fix','reference fix',0,'task'],
+ ['label','label',0,'run'],['end','ended by',0,'run'],['ex','example in the statement',0,'run'],['seen','shown',1,'run'],['aim','aimed',1,'run'],['p_level','patch',1,'run'],
+ ['gold_sim','gold lines %',1,'run'],['tests','target tests',1,'run'],['broken','broke',1,'run'],['wide_broken','broke (suite)',1,'run'],['val','check after last edit',0,'run'],['calls','calls',1,'run'],
+ ['edits_failed','failed edits',1,'run'],['dur_s','time s',1,'run'],['first_edit_s','first edit s',1,'run'],['tok_prompt','prompt tok',1,'run'],['peak_prompt','peak',1,'run'],['flags','flags',0,'run']];
+const NSCORE={n_expl:['judge_explains',['nothing','vague','clear','precise'],'How well the statement explains the issue'],
+ n_repro:['judge_repro',['none','partial','runnable'],'Reproducible example in the statement'],
+ n_loc:['judge_locates',['no code','search term','named'],'Does the statement say where to work'],
+ n_suff:['judge_sufficient',['no','unlikely','likely','yes'],'Can the tests be passed from the statement alone']};
+function pips(k,t){const [c,words,what]=NSCORE[k],v=NG(t,c);if(v===''||v===undefined)return '';const max=words.length-1;
+ return `<span data-tip="${esc(what)}<br><b>${v} of ${max}</b> · ${esc(words[v])}"><span class=pips role=img aria-label="${v} of ${max}">${words.slice(1).map((_,i)=>`<i${i<v?' class=on':''}></i>`).join('')}</span>${esc(words[v])}</span>`}
+function dval(t,r,c){if(c==='task')return t;if(c==='ex')return exText(t,r);
+ if(c==='pre'){const n=G(r,'val_pre');return n===undefined||n===''?'':n?G(r,'pre_kinds')+(G(r,'pre_red')?' · saw red':''):'nothing'}if(c==='tests')return G(r,'tgt_total')===''?'':G(r,'tgt_fixed')+'/'+G(r,'tgt_total');
+ if(c==='n_title')return NG(t,'title');if(c==='n_kind')return NG(t,'kind');if(c==='n_fix')return tval(t,'gold');if(NSCORE[c])return NG(t,NSCORE[c][0]);
+ if(c==='val'){const n=G(r,'val_n');return n===''||n===undefined?'':n?G(r,'val_last')+' ('+G(r,'val_kinds')+')':'none'}const v=G(r,c);return v===undefined?'':v}
+// how each column filters in its menu: cat = tick values, tags = tick flags (a row has several), text = contains; every other column: a number range
+const DTYPE={task:'text',stage:'cat',n_title:'text',n_kind:'cat',n_expl:'cat',n_repro:'cat',n_loc:'cat',n_suff:'cat',label:'cat',end:'cat',seen:'cat',aim:'cat',p_level:'cat',val:'cat',flags:'tags',ex:'cat',pre:'cat'};
+const LEVELW=['none','file','function','lines'],DNAME={},NONE='\u0000';DCOLS.forEach(c=>DNAME[c[0]]=c[1]);
+// the value a column sorts by; '' = no value
+function dnum(t,r,k){if(k==='task')return TI[t];if(k==='tests')return G(r,'tgt_total')?G(r,'tgt_fixed')/G(r,'tgt_total'):'';if(k==='stage')return D.stages.indexOf(G(r,'stage'));
+ if(k==='label')return D.labels.indexOf(G(r,'label'));if(k==='n_fix')return NG(t,'gold_lines')===''?'':+NG(t,'gold_lines');return dval(t,r,k)}
+// the number a range filter compares: percent of target tests fixed, lines of the gold patch, else the cell itself
+function drange(t,r,k){const v=dnum(t,r,k);return k==='tests'&&v!==''?Math.round(v*100):v}
+// the values a row has in a tick-list column
+function dcats(t,r,k){const v=String(dval(t,r,k));return DTYPE[k]==='tags'?(v.trim()?v.trim().split(/\s+/):['']):[v]}
+function catLabel(k,v){if(v===NONE)return 'nothing';if(k==='ex'&&v==='')return 'no example in the statement';if(k==='stage')return v+' · '+(STAGE[v]||[''])[0];if(NSCORE[k])return v===''?'not judged':v+' · '+NSCORE[k][1][v];
+ if(k==='seen'||k==='aim'||k==='p_level')return v===''?'no value':v+' · '+LEVELW[v];return v===''?'(blank)':v}
+function catOrder(k,vals){const ref=k==='stage'?D.stages:k==='label'?D.labels:k==='end'?D.ends:null;
+ return ref?vals.sort((a,b)=>ref.indexOf(a)-ref.indexOf(b)):vals.sort((a,b)=>a===''?1:b===''?-1:isNaN(a)||isNaN(b)?String(a).localeCompare(String(b)):b-a)}
+const numIn=x=>{const m=/^\s*(-?\d+(?:\.\d+)?)\s*(k|%)?\s*$/i.exec(x==null?'':String(x));return m?+m[1]*(m[2]&&m[2].toLowerCase()==='k'?1000:1):null};
+// one column's filter as a test on a [task, row] pair; null = no filter on that column
+function colTest(k){const f=state.df[k];if(!f)return null;const ty=DTYPE[k]||'num';
+ if(ty==='cat'||ty==='tags')return f.in&&f.in.length?([t,r])=>dcats(t,r,k).some(v=>f.in.includes(v)):null;
+ if(ty==='text'){const q=(f.q||'').trim().toLowerCase();return q?([t,r])=>String(dval(t,r,k)).toLowerCase().includes(q):null}
+ const lo=numIn(f.min),hi=numIn(f.max);if(lo===null&&hi===null)return null;
+ return ([t,r])=>{const v=drange(t,r,k);return v!==''&&v!=null&&(lo===null||+v>=lo)&&(hi===null||+v<=hi)}}
+function filterText(k){const f=state.df[k]||{},ty=DTYPE[k]||'num';if(ty==='cat'||ty==='tags')return (f.in||[]).map(v=>catLabel(k,v).split(' · ').pop()).join(' or ');
+ if(ty==='text')return 'contains “'+(f.q||'').trim()+'”';const lo=numIn(f.min),hi=numIn(f.max),u=k==='tests'?'%':k==='n_fix'?' lines':'';
+ return lo!==null&&hi!==null?(lo===hi?'= '+lo+u:lo+' to '+hi+u):lo!==null?'at least '+lo+u:'at most '+hi+u}
+function detailSorts(){let so=state.sort.detail;if(so&&!Array.isArray(so))so=[so];return (so||[]).filter(x=>x&&DNAME[x.k])}
+function renderDetail(host){
+ const run=RUN[state.run];if(!run){host.innerHTML='<div class=empty>No runs.</div>';return}
+ if(!state.df||typeof state.df!=='object')state.df={};
+ const s=stat(run),all=s.ids.filter(t=>run.t[t]).map(t=>[t,run.t[t]]);
+ // --- by kind of task
+ const P=taskProps(),prop=P.find(p=>p[0]===state.dprop)||P[0],pf=prop[3];
+ const ge=(R,c,k)=>R.filter(([,r])=>G(r,c)!==''&&G(r,c)>=k).length;
+ const bc=(a,b)=>`<td class="num barc" style="background-size:${b?Math.round(100*a/b):0}% 68%">${frac(a,b)}</td>`;
+ const natRow=(v,lab,R,cls)=>{const st={};R.forEach(([,r])=>st[G(r,'stage')]=(st[G(r,'stage')]||0)+1);const ok=R.filter(([t])=>run.res[TI[t]]==='1').length;
+  return `<tr class="${cls}" data-pv="${esc(v)}" style="cursor:pointer"><td>${esc(lab)}</td><td class=num>${R.length}</td>${bc(ok,R.length)}<td style="min-width:240px;width:36%">${segBar({stage:st},1)}</td>`+
+   `${bc(ge(R,'seen',2),R.length)}${bc(ge(R,'aim',2),R.length)}${bc(ge(R,'p_level',2),R.length)}</tr>`};
+ let nat='';prop[4].forEach(([v,lab,sh])=>{const R=all.filter(([t])=>String(pf(t))===String(v));if(R.length)nat+=natRow(v,sh||lab,R,String(state.dpv)===String(v)?'cur':'')});
+ const pv=prop[4].find(x=>String(x[0])===String(state.dpv));if(!pv)state.dpv='';
+ nat+=natRow('','all tasks',all,'tot');
+ // --- the task list: the by-kind row, the search box and every column filter must all hold
+ const base=pv?all.filter(([t])=>String(pf(t))===String(state.dpv)):all;
+ const cols=DCOLS.filter(c=>(c[0]!=='wide_broken'||WIDE.has(run.name))&&(HASJUDGE||!NSCORE[c[0]]));
+ // --- example given, not run: said out loud above the list
+ const exr=s.ex,exp=s.exp,miss=exr.never+exr.adapted,chipT=(ids,cls)=>ids.map(t=>`<span class="chip ${cls}" data-task="${t}" title="Open ${t}">${t}</span>`).join('');
+ const exBox=!exr.n?'':`<div class="callout${miss?'':' fine'}">${miss?
+   `<b class=k style="color:var(--bad)">Example given, not run: ${miss} of ${exr.n} tasks.</b> The statement of these tasks contains a runnable Python example, and this run never ran it as given`+
+    (exr.adapted?` (on ${exr.adapted} of them it ran only its own adaptation, shown in grey).`:'.'):
+   `<b class=k>Every given example was run</b> (${exr.n} task${exr.n===1?'':'s'} with a runnable example).`}
+   <span class=muted>Ran it as given on ${exr.ran}: before the first edit ${exr.first}, only after an edit ${exr.late}.${exp.n?` Statements with only a Python snippet (${exp.n}) are not counted here.`:''}</span>
+   ${miss?`<div class=ids>${chipT(exr.neverIds,'nv')}${chipT(exr.adaptedIds,'ad')}<a href="#" id=dexonly style="margin-left:6px">list only these</a></div>`:''}</div>`;
+ const nT=cols.filter(c=>c[3]==='task').length,nR=cols.filter(c=>c[3]==='run').length,ty=k=>DTYPE[k]||'num';
+ const passing=skip=>{const q=state.q.toLowerCase(),tests=cols.filter(c=>c[0]!==skip).map(c=>colTest(c[0])).filter(Boolean);
+  return base.filter(x=>(!q||(x[0]+' '+G(x[1],'label')+' '+G(x[1],'end')+' '+G(x[1],'flags')+' '+NG(x[0],'title')+' '+NG(x[0],'kind')).toLowerCase().includes(q))&&tests.every(f=>f(x)))};
+ host.innerHTML=`<h2>Run detail</h2><p class=lead>What kind of tasks these are, and what this run did on each of them.</p>${help([
+   '<b>By kind of task</b>: the run\'s tasks grouped by one property of the task itself (pick it in the list). Each row shows how many of those tasks were resolved, where the others stopped (same colours as the result chips below), and how far the run got: <b>saw</b> = a gold function was shown to the model, <b>aimed</b> = an edit attempt targeted it, <b>patched</b> = the final patch changes it. Click a row to list only those tasks; click it again to clear.',
+   '<b>Sort and filter like a spreadsheet</b>: click a column name to open its menu. <b>Sort</b> ascending or descending; with a sort already set, <b>Then by this column</b> adds this column as the next sort level (ties in the first column are ordered by the second; small numbers show the order). <b>Filter</b>: untick the values to hide, or give a number range (at least / at most), or type text the cell must contain. Filters on several columns add up: a task is listed only when all of them hold. A filtered column\'s arrow turns blue. Everything active is listed above the table; ✕ removes one, <b>clear all</b> removes everything.',
+   '<b>target tests</b> filters on the percent of target tests fixed (100 = all, at least 1 = some), <b>reference fix</b> on the gold patch\'s lines. Tasks without a value always sort last and never match a number range. The result chips are the same filter as the result column.',
+   '<b>The task</b> columns do not depend on the run. <b>explains</b>, <b>example</b>, <b>says where</b>, <b>passable</b> are the judged statement scores (more filled boxes = better for the agent; passable = could a fix written from the statement alone pass the tests). <b>reference fix</b> = size of the gold patch. Definitions are in the Task tab.',
+   '<b>This run</b>: <b>shown / aimed / patch</b> = level reached against the gold patch (0 none, 1 file, 2 function, 3 lines). <b>broke</b> = tests in the grader\'s files that pass on base and fail with the patch; <b>broke (suite)</b> = the same over the repo\'s whole test suite, where that check was run.',
+   '<b>example in the statement</b>: when the statement gives a Python example, did this run run it (blank = the statement has none)? <span class="rx first">run first</span> = a check ran the example as given (at least 80% of its lines) before the first edit attempt; <span class="rx late">run late</span> = as given, but only after an edit; <span class="rx adapted">adapted only</span> = it never ran the example, only code of its own that borrows from it; <span class="rx never">never run</span> = nothing it ran contains it. <b>snippet:</b> = the statement only has a Python fragment that needs completing (not counted in the box). Hover a cell for the details. The box above the list names the tasks where a runnable example was given and not run.',
+   '<b>Click a task id</b> to open this run\'s trace of that task in the LLM visualizer (a new tab). The visualizer must be running: start it with <code>scripts/viz.sh</code>. Click anywhere else on the row for everything about the task; the panel that opens also links the trace of every other run on that task.'])}
+  <div class=pick><span class=runname>${esc(run.name)}</span><span class=muted>${esc(run.model)} · ${esc(run.env)} env · ${s.res} of ${s.n} resolved</span></div>
+  <div class=card style="grid-column:auto;margin:0 0 16px"><div class=pick style="margin:0 0 10px"><h3 style="margin:0">By kind of task</h3><label class=ctl>group by <select id=dprop>${P.map(p=>`<option value="${p[0]}"${p===prop?' selected':''}>${esc(p[2])}</option>`).join('')}</select></label>
+   <span class=muted>click a row to list only those tasks</span></div>
+   <div class=scroll><table class="t nat"><thead><tr><th>${esc(prop[2])}</th><th class=num>tasks</th><th class=num>resolved</th><th>where the tasks stop</th><th class=num>saw gold function</th><th class=num>aimed at it</th><th class=num>patched it</th></tr></thead><tbody>${nat}</tbody></table></div></div>
+  <div class=pick style="margin-bottom:8px"><input type=search id=dq placeholder="search id, title, kind, label, flag…" value="${esc(state.q)}"><b id=dcount></b>
+   <span class=muted>click a column name to sort or filter by it · click a task id for its trace, the rest of the row for its details</span></div>
+  ${exBox}<div id=dstages style="margin-bottom:8px"></div><div id=dactive class=active></div>
+  <div class=scroll><table class=t id=dtable><thead><tr class=grp><th colspan=2 style="border-left:0"></th><th colspan=${nT}>the task</th><th colspan=${nR}>this run</th></tr>
+  <tr>${cols.map(([k,n,num,g],i)=>`<th class="s col${k==='task'?' name':''}${num?' num':''}${i&&g!==cols[i-1][3]?' gl':''}" data-k="${k}" title="Sort or filter by ${esc(n)}">${n}<span class=arr></span><span class=dd>▾</span></th>`).join('')}</tr>
+  </thead><tbody id=dbody></tbody></table></div>`;
+ const fill=()=>{
+  const so=detailSorts(),rows=passing();
+  rows.sort((a,b)=>{for(const {k,dir} of so){const x=dnum(a[0],a[1],k),y=dnum(b[0],b[1],k),bx=x===''||x==null,by=y===''||y==null;
+    if(bx||by){if(bx&&by)continue;return bx?1:-1}
+    const c=typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y),undefined,{numeric:true});if(c)return c*dir}
+   return TI[a[0]]-TI[b[0]]});
+  $('#dbody',host).innerHTML=rows.length?rows.map(([t,r])=>`<tr data-task="${t}" style="cursor:pointer">`+cols.map(([k,,num,g],i)=>{let v=dval(t,r,k);const gl=i&&g!==cols[i-1][3]?' gl':'';
+   if(k==='task')return `<td class=name>${traceLink(run,t,esc(t))||esc(t)}</td>`;
+   if(k==='stage')return `<td><span class="st ${SCLS(v)}">${esc(v)}</span> <span class=muted>${esc((STAGE[v]||[''])[0])}</span></td>`;
+   if(k==='n_title')return `<td class="ttl${gl}" title="${esc(v)}">${esc(v)}</td>`;
+   if(k==='ex')return `<td class="${gl}">${exBadge(t,r)||'<span class=muted>–</span>'}</td>`;
+   if(NSCORE[k])return `<td>${pips(k,t)}</td>`;
+   if(k==='tok_prompt'||k==='peak_prompt')v=v===''?'':kf(v);
+   return `<td class="${k==='task'?'name':num?'num':''}${gl}">${esc(v)}</td>`}).join('')+'</tr>').join(''):
+   `<tr><td colspan=${cols.length} class=muted style="padding:18px 12px">No task matches these filters.</td></tr>`;
+  $('#dcount',host).textContent=`${rows.length} of ${s.d} tasks`;
+  // result chips = the result column's filter; their counts ignore that filter, so one can see what adding a stage would give
+  const fs=((state.df.stage||{}).in||[]).filter(v=>v!==NONE),cnt={};passing('stage').forEach(([,r])=>cnt[G(r,'stage')]=(cnt[G(r,'stage')]||0)+1);
+  $('#dstages',host).innerHTML=`<span class=chip data-st="" aria-pressed=${!state.df.stage}>all ${Object.values(cnt).reduce((a,b)=>a+b,0)}</span>`+D.stages.filter(k=>cnt[k]||fs.includes(k)).map(k=>
+   `<span class=chip data-st="${k}" aria-pressed=${fs.includes(k)} title="${esc(STAGE[k][1])}"><i class="${SCLS(k)}"></i>${esc(STAGE[k][0])} ${cnt[k]||0}</span>`).join('');
+  $$('#dstages .chip',host).forEach(c=>c.onclick=()=>{const k=c.dataset.st;let a=k?fs.slice():[];if(k){a.includes(k)?a.splice(a.indexOf(k),1):a.push(k)}
+   if(a.length)state.df.stage={in:a};else delete state.df.stage;save();fill()});
+  // column names: sort arrow (with its level) and a blue menu arrow when the column is filtered
+  $$('#dtable th.col',host).forEach(th=>{const k=th.dataset.k,i=so.findIndex(x=>x.k===k);
+   $('.arr',th).innerHTML=i<0?'':(so[i].dir>0?' ▲':' ▼')+(so.length>1?`<sup>${i+1}</sup>`:'');th.classList.toggle('filt',!!colTest(k))});
+  // what is active, removable
+  const chips=[];
+  if(pv)chips.push(`<span class=chip data-x="pv" aria-pressed=true title="Remove this filter">${esc(prop[2])}: ${esc(pv[2]||pv[1])} ✕</span>`);
+  cols.forEach(([k,n])=>{if(colTest(k))chips.push(`<span class=chip data-x="f:${k}" aria-pressed=true title="Remove this filter">${esc(n)}: ${esc(filterText(k))} ✕</span>`)});
+  const sc=so.map((x,i)=>`<span class=chip data-x="s:${x.k}" title="Remove this sort level">${so.length>1?(i+1)+'. ':''}${esc(DNAME[x.k])} ${x.dir>0?'▲':'▼'} ✕</span>`);
+  $('#dactive',host).innerHTML=(chips.length?`<span class=muted>Filters</span>${chips.join('')}`:'')+(sc.length?`<span class=muted>Sorted by</span>${sc.join('')}`:'')+
+   (chips.length+sc.length?`<a href="#" data-x=all>clear all</a>`:'');
+  $$('#dactive [data-x]',host).forEach(c=>c.onclick=e=>{e.preventDefault();const x=c.dataset.x;FPOP.hidden=true;
+   if(x==='pv'){state.dpv='';save();renderDetail(host);return}
+   if(x==='all'){state.df={};state.q='';state.dpv='';state.sort.detail=[];save();renderDetail(host);return}
+   if(x[0]==='f')delete state.df[x.slice(2)];else state.sort.detail=detailSorts().filter(y=>y.k!==x.slice(2));save();fill()})};
+ fill();
+ $$('.callout .chip[data-task]',host).forEach(c=>c.onclick=()=>openTask(c.dataset.task));
+ {const a=$('#dexonly',host);if(a)a.onclick=e=>{e.preventDefault();state.df.ex={in:['never run','adapted only']};save();fill()}}
+ $('#dprop',host).onchange=e=>{state.dprop=e.target.value;state.dpv='';save();renderDetail(host)};
+ $$('tr[data-pv]',host).forEach(tr=>tr.onclick=()=>{state.dpv=String(state.dpv)===tr.dataset.pv?'':tr.dataset.pv;save();renderDetail(host)});
+ $('#dq',host).oninput=e=>{state.q=e.target.value;save();fill()};
+ // --- a column's menu: sort, then filter (applied as you tick or type)
+ const openMenu=th=>{const k=th.dataset.k,n=DNAME[k],t=ty(k),so=detailSorts(),mine=so.find(x=>x.k===k),others=so.some(x=>x.k!==k);
+  const words=t==='text'||k==='n_kind'||k==='end'||k==='val'||k==='flags'?['A → Z','Z → A']:k==='stage'?['resolved first','earliest failure first']:k==='label'?['best outcome first','worst outcome first']:['smallest first','largest first'];
+  let h=`<div class=mh><b>${esc(n)}</b><button class=x data-a=close title="Close">✕</button></div><div class=msec>`+
+   `<button class=mi data-s=1${mine&&mine.dir>0&&so.length===1?' aria-current=true':''}>▲ Sort ascending <small>${words[0]}</small></button><button class=mi data-s=-1${mine&&mine.dir<0&&so.length===1?' aria-current=true':''}>▼ Sort descending <small>${words[1]}</small></button>`;
+  if(others&&!mine)h+=`<div class=ml>Keep the current sort and order its ties by this column</div><button class=mi data-t=1>＋ Then by this column ▲</button><button class=mi data-t=-1>＋ Then by this column ▼</button>`;
+  if(others&&mine)h+=`<div class=ml>Sort level ${so.indexOf(mine)+1} of ${so.length}</div><button class=mi data-t=${-mine.dir}>⇅ Reverse this level (now ${mine.dir>0?'▲':'▼'})</button>`;
+  if(mine)h+=`<button class=mi data-s=0>Remove this column from the sort</button>`;
+  h+=`</div><div class=msec><div class=ml>Filter</div>`;
+  let vals=[],cnt={};
+  if(t==='cat'||t==='tags'){passing(k).forEach(([tk,r])=>dcats(tk,r,k).forEach(v=>cnt[v]=(cnt[v]||0)+1));const cur=((state.df[k]||{}).in)||null;
+   vals=catOrder(k,[...new Set([...Object.keys(cnt),...(cur||[]).filter(v=>v!==NONE)])]);
+   h+=`<label class=all><input type=checkbox data-all${!cur?' checked':''}><span>(Select all)</span></label><div class=vals>`+vals.map(v=>
+    `<label><input type=checkbox value="${esc(v)}"${!cur||cur.includes(v)?' checked':''}>${k==='stage'?`<i class="sw ${SCLS(v)}"></i>`:''}<span>${esc(catLabel(k,v))}</span><span class=n>${cnt[v]||0}</span></label>`).join('')+'</div>'}
+  else if(t==='text')h+=`<input class=fin data-q placeholder="contains…" value="${esc((state.df[k]||{}).q||'')}" autocomplete=off spellcheck=false>`;
+  else{const R=passing(k).map(([tk,r])=>drange(tk,r,k)).filter(v=>v!==''&&v!=null).map(Number),f=state.df[k]||{};
+   h+=`<div class=rng><label>at least <input class=fin data-m=min inputmode=decimal value="${esc(f.min||'')}" placeholder="${R.length?kf(Math.min(...R)):''}"></label><label>at most <input class=fin data-m=max inputmode=decimal value="${esc(f.max||'')}" placeholder="${R.length?kf(Math.max(...R)):''}"></label></div>`+
+    `<div class=ml>${k==='tests'?'Percent of target tests fixed (100 = all).':k==='n_fix'?'Lines of the gold patch.':'Leave one empty for an open range; 30k = 30000.'} Tasks without a value are hidden.</div>`}
+  h+=`<button class=mi data-a=clear>Clear this filter</button></div>`;
+  FPOP.dataset.k=k;FPOP.innerHTML=h;FPOP.hidden=false;FPOP.anchor=th;placePop();
+  const setSort=a=>{state.sort.detail=a;save();FPOP.hidden=true;fill()};
+  $$('[data-s]',FPOP).forEach(b=>b.onclick=()=>setSort(+b.dataset.s?[{k,dir:+b.dataset.s}]:so.filter(x=>x.k!==k)));
+  $$('[data-t]',FPOP).forEach(b=>b.onclick=()=>setSort(mine?so.map(x=>x.k===k?{k,dir:+b.dataset.t}:x):[...so,{k,dir:+b.dataset.t}]));
+  $('[data-a=close]',FPOP).onclick=()=>{FPOP.hidden=true};
+  const boxes=()=>$$('.vals input',FPOP),allBox=$('[data-all]',FPOP);
+  const setIn=()=>{const on=boxes().filter(x=>x.checked).map(x=>x.value);if(on.length===boxes().length)delete state.df[k];else state.df[k]={in:on.length?on:[NONE]};
+   if(allBox){allBox.checked=on.length===boxes().length;allBox.indeterminate=on.length>0&&on.length<boxes().length}save();fill()};
+  boxes().forEach(c=>c.onchange=setIn);if(allBox){allBox.onchange=()=>{boxes().forEach(x=>x.checked=allBox.checked);setIn()};const on=boxes().filter(x=>x.checked).length;allBox.indeterminate=on>0&&on<boxes().length}
+  const qi=$('[data-q]',FPOP);if(qi){qi.oninput=()=>{if(qi.value.trim())state.df[k]={q:qi.value};else delete state.df[k];save();fill()};qi.focus()}
+  $$('[data-m]',FPOP).forEach(inp=>inp.oninput=()=>{const f={};$$('[data-m]',FPOP).forEach(x=>{if(x.value.trim())f[x.dataset.m]=x.value.trim();x.classList.toggle('bad',!!x.value.trim()&&numIn(x.value)===null)});
+   if(numIn(f.min)===null&&numIn(f.max)===null)delete state.df[k];else state.df[k]=f;save();fill()});
+  $$('.fin',FPOP).forEach(inp=>inp.onkeydown=e=>{if(e.key==='Enter')FPOP.hidden=true});
+  $('[data-a=clear]',FPOP).onclick=()=>{delete state.df[k];save();fill();openMenu(th)}};
+ $$('#dtable th.col',host).forEach(th=>th.onclick=e=>{e.stopPropagation();if(!FPOP.hidden&&FPOP.anchor===th){FPOP.hidden=true;return}openMenu(th)});
+ $('#dbody',host).onclick=e=>{if(e.target.closest('a.tr'))return;const tr=e.target.closest('tr[data-task]');if(tr)openTask(tr.dataset.task)}}
+// the menu a column name opens (one for the page)
+const FPOP=document.createElement('div');FPOP.id='fpop';FPOP.hidden=true;document.body.appendChild(FPOP);
+document.addEventListener('pointerdown',e=>{if(!FPOP.hidden&&!FPOP.contains(e.target)&&!(e.target.closest&&e.target.closest('th.col')))FPOP.hidden=true});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')FPOP.hidden=true});
+// keep the menu under its column while the page or the table scrolls (ticking a value can shorten the page); close it once the column is out of view
+function placePop(){const b=FPOP.anchor;if(FPOP.hidden||!b||!b.isConnected){FPOP.hidden=true;return}const bx=b.getBoundingClientRect();
+ if(bx.bottom<0||bx.top>innerHeight||bx.right<0||bx.left>innerWidth){FPOP.hidden=true;return}
+ FPOP.style.left=Math.max(8,Math.min(bx.left,innerWidth-FPOP.offsetWidth-12))+'px';FPOP.style.top=Math.max(8,Math.min(bx.bottom+2,innerHeight-FPOP.offsetHeight-8))+'px'}
+addEventListener('scroll',e=>{if(!FPOP.contains(e.target))placePop()},true);addEventListener('resize',placePop);
+
+// ------------------------------------------------------------------ task drawer
+function openTask(t){
+ const d=$('#drawer'),run=RUN[state.run],r=run&&run.t[t],f=(k,v)=>v===''||v==null?'':`<li><span>${k}</span><b>${esc(v)}</b></li>`;
+ const jl=(arr,v)=>v===''?'':`${v} · ${arr[v]}`;
+ const runs=groupRuns().filter(x=>x.res[TI[t]]!==' ');
+ d.innerHTML=`<button class=x aria-label="Close">×</button><h3>${esc(t)}</h3><div class=muted>${esc(NG(t,'repo'))} · ${esc(NG(t,'kind'))}</div><p style="margin:8px 0 0">${esc(NG(t,'title'))}</p>
+  <h4>The task</h4><ul class=facts>${f('Solvable (rules)',SOLVN[NG(t,'solvable')]||NG(t,'solvable'))}${f('Why not / hidden names',[NG(t,'why'),NG(t,'hidden'),NG(t,'hidden_str')].filter(Boolean).join(' · '))}
+  ${f('Explains the issue (judged)',jl(JE,NG(t,'judge_explains')))}${f('Example (judged)',jl(JR,NG(t,'judge_repro')))}${f('Says where to work (judged)',jl(JL,NG(t,'judge_locates')))}
+  ${f('Tests passable from the statement (judged)',jl(JS,NG(t,'judge_sufficient')))}${f('What the statement lacks',NG(t,'judge_missing'))}${f('Judge\'s reason',NG(t,'judge_why'))}
+  ${f('Statement: words · clarity (rules) · example (rules)',`${NG(t,'words')} · ${NG(t,'clarity')} · ${NG(t,'example')}`)}
+  ${f('Example to run (rules)',(EXKIND[NG(t,'ex_kind')]||'')+(NG(t,'ex_kind')&&NG(t,'ex_kind')!=='none'?` · ${NG(t,'ex_lines')} lines${NG(t,'ex_net')?' · calls another host: not runnable offline as written':''}`:''))}
+  ${EXC[t]?f('Runs that ran the example (complete full fixed-env runs)',`before the first edit ${EXC[t].first} · only after ${EXC[t].late} · never ${EXC[t].never}`):''}
+  ${f('Names gold code',[NG(t,'names_file')?'file':'',NG(t,'names_func')?'function':'',NG(t,'names_ident')].filter(Boolean).join(', '))}
+  ${f('Reference fix',`${NG(t,'gold_files')} file(s), ${NG(t,'gold_funcs')} function(s), ${NG(t,'gold_lines')} lines`)}
+  ${f('Target tests · guard tests · whole suite',`${NG(t,'targets')} · ${NG(t,'guards')} · ${NG(t,'suite_tests')===''?'–':NG(t,'suite_tests')}`)}
+  ${f('Solved by (complete full fixed-env runs)',`${SOLVED[t]||0} of ${fullFixed.length}`)}</ul>
+  <h4>Across runs (${esc($('#groupsel').selectedOptions[0].textContent)}) <span style="text-transform:none;letter-spacing:0;font-weight:400">· click a square to open that run's trace</span></h4><div class=strip>${runs.map(x=>{const y=x.t[t],st=y?G(y,'stage'):'';
+   const u=traceUrl(x,t),tag=u?`a href="${u}" target=_blank rel=noopener`:'span';
+   return `<${tag} class="${st?SCLS(st):'none'}" data-tip="${esc(x.name)}<br><b>${esc(st||'no diagnosis')}</b> ${esc((STAGE[st]||[''])[0])}${u?'<br>click: open its trace':''}">${SABBR[st]||(x.res[TI[t]]==='1'?'✓':'·')}</${u?'a':'span'}>`}).join('')}</div>`+
+  (r?`<h4>In ${esc(run.name)}${traceLink(run,t,'open trace ↗','tr ext')}</h4><ul class=facts>${f('Failed stage',`${G(r,'stage')} · ${(STAGE[G(r,'stage')]||[''])[0]}`)}${f('Label · ended by',`${G(r,'label')} · ${G(r,'end')}`)}
+   ${f('Level shown · aimed · patched (0-3)',`${G(r,'seen')} · ${G(r,'aim')} · ${G(r,'p_level')}`)}${f('Edit attempts · on gold files / files',`${G(r,'aim_n')} · ${G(r,'aim_gold')} / ${G(r,'aim_files')}`)}
+   ${f('Target tests fixed',G(r,'tgt_total')===''?'':`${G(r,'tgt_fixed')} / ${G(r,'tgt_total')}`)}${f('Broke tests: grader\'s files · whole suite',`${G(r,'broken')===''?'–':G(r,'broken')} · ${G(r,'wide_broken')===''||G(r,'wide_broken')===undefined?(WIDE.has(run.name)?'no patch':'not run'):G(r,'wide_broken')+' of '+G(r,'wide_of')}`)}
+   ${f('Broken in the suite (first few)',G(r,'wide_ids'))}${exText(t,r)?`<li><span>The statement's example</span><b>${exBadge(t,r)} <span class=muted style="font-weight:400">closest run ${G(r,'ex_sim')}%${G(r,'ex_verdict')?' · '+G(r,'ex_verdict'):''}</span></b></li>`:''}
+   ${f('Ran before its first edit',dval(t,r,'pre'))}${f('Check after last edit',dval(t,r,'val'))}${f('Ran a grader test file · submitted',`${G(r,'val_gold')===''?'–':G(r,'val_gold')?'yes':'no'} · ${G(r,'submitted')?'yes':'no'}`)}
+   ${f('Calls (explore / edit / check) · failed edits',`${G(r,'calls')} (${G(r,'c_explore')} / ${G(r,'c_edit')} / ${G(r,'c_test')}) · ${G(r,'edits_failed')}`)}${f('Time · first edit',`${G(r,'dur_s')} s · ${G(r,'first_edit_s')===''?'–':G(r,'first_edit_s')+' s'}`)}
+   ${f('Flags',G(r,'flags'))}</ul>`:'');
+ d.hidden=false;$('.x',d).onclick=()=>d.hidden=true}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#drawer').hidden=true});
+
+// ------------------------------------------------------------------ knowledge base
+// The entries come from docs/knowledge_base.md (scripts/eval/kb.py); this adds the section list, search, the tag filter and
+// the live scores: <span class=kbr data-run=NAME> = one run, data-runs=NAME = every complete run NAME, NAME_r1, NAME_r2, ...
+const KBTAG={rule:['Rule','what to do'],fact:['Fact','a verified property of the competition, the harness, the tasks or the model'],
+ works:['Works','tested and kept'],neutral:['No effect','tested, no measurable difference'],
+ 'dead end':['Dead end','tested and dropped: do not retry without new evidence'],open:['Open','not known or not done yet']};
+function kbScores(host){
+ $$('.kbr',host).forEach(el=>{
+  const one=el.dataset.run,pre=el.dataset.runs;
+  const S=(one?[RUN[one]].filter(Boolean):D.runs.filter(r=>(r.name===pre||r.name.startsWith(pre+'_r'))&&r.status==='complete')).map(stat).filter(s=>s.n);
+  if(!S.length){el.innerHTML=`<span class=muted data-tip="${esc(one||pre)}: no finished run with tasks in this task set">–</span>`;return}
+  const ns=[...new Set(S.map(s=>s.n))];
+  el.innerHTML=S.map(s=>`<a class=kbs data-run="${esc(s.run.name)}" data-tip="${esc(s.run.name)}<br><b>${s.res}</b> of ${s.n} resolved (${esc(SETNAME[state.set])})${s.run.status==='complete'?'':' · '+esc(s.run.status)}<br>click: open this run under One run">${s.res}${ns.length>1?'/'+s.n:''}</a>`).join(', ')+
+   (ns.length===1?`<span class=den>of ${ns[0]}</span>`:'')+(S.length>1?`<span class=den>mean ${(S.reduce((a,s)=>a+s.res,0)/S.length).toFixed(1)}</span>`:'')});
+ $$('.kbs',host).forEach(a=>a.onclick=()=>{state.run=a.dataset.run;save();go('overview')})}
+function renderKb(host){
+ const src=$('#kbsrc').innerHTML;
+ if(!src.trim()){host.innerHTML='<h2>Knowledge base</h2><div class=empty>docs/knowledge_base.md was not found when this page was generated.</div>';return}
+ document.documentElement.style.setProperty('--hh',$('header').offsetHeight+'px');
+ host.innerHTML=`<h2>Knowledge base</h2><p class=lead>What the project has learned so far: facts about the competition, the harness, the tasks and the model, and every experiment with what came of it. Each entry's title states the finding; open it for the numbers and where the evidence is. Underlined scores are counted from the runs on this page for ${SETNAME[state.set]}: click one to open that run. Source file: <code>docs/knowledge_base.md</code>.</p>
+  <div class=kbbar><input type=search id=kbq placeholder="Search the knowledge base…" aria-label="Search the knowledge base" value="${esc(state.kq)}"><span id=kbtags></span><span class=sep></span>
+   <button class=chip id=kbopen></button><span class=muted id=kbcount></span></div>
+  <div class=kbwrap><nav class=kbnav id=kbnav aria-label="Sections of the knowledge base"></nav><div class=kbbody id=kbbody>${src}</div></div>`;
+ kbScores(host);
+ const E=$$('.kbe',host),secs=$$('.kbsec',host);
+ E.forEach(e=>{e._txt=e.textContent.toLowerCase();const t=$('.kbt',e),k=KBTAG[e.dataset.tag];if(k){t.textContent=k[0];t.dataset.tip=k[1]}});
+ const tagN={};E.forEach(e=>tagN[e.dataset.tag]=(tagN[e.dataset.tag]||0)+1);
+ $('#kbtags',host).innerHTML=Object.entries(KBTAG).filter(([k])=>tagN[k]).map(([k,[n,d]])=>
+  `<button class=chip data-k="${esc(k)}" data-tip="${esc(d)}">${esc(n)}<small>${tagN[k]}</small></button>`).join(' ');
+ function apply(){
+  const words=state.kq.toLowerCase().split(/\s+/).filter(Boolean);let shown=0;
+  secs.forEach(sec=>{let n=0;$$('.kbe',sec).forEach(e=>{
+    const ok=(!state.ktags.length||state.ktags.includes(e.dataset.tag))&&words.every(w=>e._txt.includes(w));
+    e.hidden=!ok;if(ok){n++;shown++}const d=$('details',e);if(d)d.open=state.kopen||!!e.dataset.open||(ok&&words.length>0)});
+   sec.hidden=!n;sec._n=n});
+  $$('#kbtags .chip',host).forEach(c=>c.setAttribute('aria-pressed',state.ktags.includes(c.dataset.k)));
+  $('#kbopen',host).textContent=state.kopen?'Collapse all':'Expand all';
+  $('#kbcount',host).innerHTML=shown===E.length?`${E.length} entries`:`${shown} of ${E.length} entries · <a href="#" id=kbclear>show all</a>`;
+  const cl=$('#kbclear',host);if(cl)cl.onclick=ev=>{ev.preventDefault();state.kq='';state.ktags=[];$('#kbq',host).value='';save();apply()};
+  $('#kbnav',host).innerHTML=secs.map((sec,i)=>`<a data-i=${i} class="${sec._n?'':'none'}">${esc(sec.dataset.title)}<span>${sec._n}</span></a>`).join('');
+  $$('#kbnav a',host).forEach(a=>a.onclick=()=>{const sec=secs[+a.dataset.i];if(!sec.hidden)sec.scrollIntoView({behavior:'smooth',block:'start'})});
+  if(!shown&&!$('.empty',host))$('#kbbody',host).insertAdjacentHTML('beforeend','<div class=empty id=kbnone>No entry matches.</div>');
+  const none=$('#kbnone',host);if(none)none.hidden=!!shown;
+  kbSpy()}
+ $('#kbq',host).oninput=e=>{state.kq=e.target.value;save();apply()};
+ $$('#kbtags .chip',host).forEach(c=>c.onclick=()=>{const k=c.dataset.k,i=state.ktags.indexOf(k);if(i<0)state.ktags.push(k);else state.ktags.splice(i,1);save();apply()});
+ $('#kbopen',host).onclick=()=>{state.kopen=!state.kopen;save();apply()};
+ $$('.kba',host).forEach(a=>a.onclick=ev=>{ev.preventDefault();history.replaceState(null,'',a.getAttribute('href'));kbGoto(a.closest('.kbe'))});
+ apply();
+ const want=new URLSearchParams(location.hash.slice(1)).get('kb'),el=want&&document.getElementById('kb-'+want);
+ if(el&&el.classList.contains('kbe'))kbGoto(el);else if(el)el.scrollIntoView({block:'start'})}
+function kbGoto(e){if(!e)return;const d=$('details',e);if(d)d.open=true;$$('.kbe.hit').forEach(x=>x.classList.remove('hit'));e.classList.add('hit');e.scrollIntoView({block:'start'})}
+// marks the section being read in the section list
+function kbSpy(){if(state.tab!=='kb')return;const top=$('header').offsetHeight+70;let cur=-1;
+ $$('.kbsec').forEach((sec,i)=>{if(!sec.hidden&&sec.getBoundingClientRect().top<=top+4)cur=i});
+ const A=$$('#kbnav a');if(cur<0)cur=A.findIndex(a=>!a.classList.contains('none'));A.forEach((a,i)=>a.classList.toggle('cur',i===cur))}
+window.addEventListener('scroll',kbSpy,{passive:true});
+
+// ------------------------------------------------------------------ shell
+const RENDER={overview:renderOverview,runs:renderRuns,task:renderTask,loc:renderLoc,edit:renderEdit,val:renderVal,fail:renderFail,budget:renderBudget,
+ matrix:renderMatrix,detail:renderDetail,kb:renderKb};
+function render(){
+ const grp=groupOf(state.tab),gk=grp[0];state.last[gk]=state.tab;
+ $$('#setseg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===state.set));$('#groupsel').value=state.group;
+ // level 1: the part of the page; a part opens on the view it showed last
+ $('#groups').innerHTML=GROUPS.map(([k,n,d])=>`<button role=tab data-g=${k} title="${esc(d)}" aria-selected=${k===gk}>${n}</button>`).join('');
+ $$('#groups button').forEach(b=>b.onclick=()=>{const g=GROUPS.find(x=>x[0]===b.dataset.g);go(g[3].includes(state.last[g[0]])?state.last[g[0]]:g[3][0])});
+ // level 2: the views of that part, and the control that scopes it (which runs are listed / which run is shown)
+ $('#sub').hidden=grp[3].length<2;
+ $('#tabs').innerHTML=TABS.filter(([k])=>grp[3].includes(k)).map(([k,n,num])=>`<button role=tab data-tab=${k} aria-selected=${state.tab===k}>${num?`<span class=n>${num}</span>`:''}${n}</button>`).join('');
+ $$('#tabs button').forEach(b=>b.onclick=()=>go(b.dataset.tab));
+ $('#grpctl').hidden=gk!=='across';$('#runctl').hidden=gk!=='one';$('#cmpctl').hidden=state.tab!=='overview';
+ if(gk==='one'){$('#runsel').innerHTML=runOptions(state.run);$('#cmpsel').innerHTML=runOptions(state.cmp,true)}
+ TABS.forEach(([k])=>{const p=$('#p-'+k);p.hidden=k!==state.tab;if(k===state.tab)RENDER[k](p);else p.innerHTML=''})}
+function go(tab){state.tab=tab;save();history.replaceState(null,'','#tab='+tab);render();window.scrollTo(0,0)}
+$('#gen').textContent='generated '+D.generated;
+$$('#setseg button').forEach(b=>b.onclick=()=>{state.set=b.dataset.v;save();render()});
+$('#groupsel').onchange=e=>{state.group=e.target.value;save();render()};
+$('#runsel').onchange=e=>{state.run=e.target.value;save();render()};
+$('#cmpsel').onchange=e=>{state.cmp=e.target.value;save();render()};
+// one tooltip for every mark that carries data-tip (segments, matrix cells, strips)
+const tip=$('#tip');
+document.addEventListener('pointermove',e=>{const t=e.target.closest&&e.target.closest('[data-tip]');if(!t){tip.hidden=true;return}
+ tip.innerHTML=t.dataset.tip;tip.hidden=false;const w=tip.offsetWidth,hh=tip.offsetHeight;
+ tip.style.left=Math.min(window.innerWidth-w-8,e.clientX+14)+'px';tip.style.top=(e.clientY+hh+24>window.innerHeight?e.clientY-hh-10:e.clientY+16)+'px'});
+render();
+if(HP.get('task') in TI)openTask(HP.get('task'));
+</script></body></html>

@@ -1,0 +1,15 @@
+# v16 P1 (2026-11-22, docs/signal_plan.md Step 2): probe-writing experiment, NOT a fixing submission. The agent finds the
+# code and writes /tmp/probe.py (a scenario script that prints observed values, no asserts); probes are scored offline
+# against gold (scripts/task_validity/repro_probe, sensitivity = output differs between original code and gold).
+# Baseline: v15 planner repros 31/123 sensitive. Same swe.py as A5, CONFIG mode probe, 4 min, commands search/view/probe.
+name: swe_agent
+model: gemma-4-e4b-it-qat-w4a16-ct
+description: Writes a probe script that shows an issue's behaviour in a Python repository.
+instruction: !include system.md
+tools:
+  - run_command
+  - get_status
+  - submit_patch
+skills:
+  - skills/tools/scripts   # skill `scripts`: scripts/setup.py installs search, view, probe
+generate_content_config: !include sampling.yaml

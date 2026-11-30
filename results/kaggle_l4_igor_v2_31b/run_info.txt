@@ -1,0 +1,3 @@
+mode agent  backend kaggle vLLM gemma-4-31b-it-qat-w4a16-ct (4x L4, TP 4)  env kaggle (competition wheels, subprocess sandbox, host notebook setup incl. events compaction token_threshold 14336)
+limits: --max-tool-calls 28 --max-turns 80 --max-time-minutes 8.0 --timeout-seconds 240
+source: results/v31b_timing/kaggle_igor_v2/out_31b

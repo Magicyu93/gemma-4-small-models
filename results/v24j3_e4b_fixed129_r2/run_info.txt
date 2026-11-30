@@ -1,0 +1,1 @@
+mode agent  backend http://127.0.0.1:8003/v1  env local_env/envs  limits: --max-tool-calls 100 --max-turns 200 --max-time-minutes 3 --timeout-seconds 240

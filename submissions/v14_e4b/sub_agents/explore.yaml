@@ -1,0 +1,8 @@
+# v14 explore: test_scout and locator run concurrently (ADK ParallelAgent: one branch each, siblings do not see each
+# other's events; later agents see both). Both share the tool budget (swegemma's budget gate is locked).
+name: explore
+agent_class: ParallelAgent
+description: Runs the test scout and the locator at the same time.
+sub_agents:
+  - config_path: test_scout.yaml
+  - config_path: locator.yaml

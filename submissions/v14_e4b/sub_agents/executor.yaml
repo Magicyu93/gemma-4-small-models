@@ -1,0 +1,18 @@
+# v14 executor (unchanged from v13 except the prompt: locator output, repro instead of behaviour test): the body of execute_loop. Renders {plan?} and {exec_status?} on every model call. It edits and runs
+# the check until check.py says PASS, then answers PASS (saved as exec_status, so later loop rounds answer at once).
+# No submit_patch: the submitter does that after the loop. run_command is for `git grep -n` (read_file shows no line
+# numbers), the todo append and a new source file the issue requires.
+name: executor
+model: gemma-4-e4b-it-qat-w4a16-ct
+description: Executes the todo list, editing and checking until the check passes.
+instruction: !include executor.md
+output_key: exec_status
+disallow_transfer_to_parent: true
+disallow_transfer_to_peers: true
+tools:
+  - read_file
+  - edit_file
+  - run_command
+skills:
+  - skills/execute/scripts   # skill `scripts`: scripts/check.py, offline replica of the grader + todo list with done marks
+generate_content_config: !include sampling.yaml

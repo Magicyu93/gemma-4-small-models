@@ -1,0 +1,25 @@
+# v8: plan -> todo -> execute -> check -> done -> review -> submit (or back to the todo list on failure).
+# - The coder (this agent, the main ReAct loop) owns the todo list /tmp/todo.md (outside the patch): it
+#   writes it while planning, ticks items as it fixes them, appends the reviewer's issues after a failed
+#   review, and calls the reviewer when the list is clear. Nothing else writes the list.
+# - The coder has no submit_patch and no verify skill: only the reviewer can submit, so a patch is
+#   submitted only after a review passes (or on the last allowed review). If nobody submits, the harness
+#   still grades the working tree at the time limit.
+# - The reviewer is an AgentTool (sub_agents/reviewer.yaml): a fresh session per call that sees only the
+#   issue and the coder's one-line request, runs the verify skill (which refuses while the todo list is
+#   missing or has open items) and the coder's check, and returns only its verdict and run results.
+#   Its tool calls share the task budget.
+name: swe_agent
+model: gemma-4-e4b-it-qat-w4a16-ct
+instruction: !include prompts/system.md
+tools:
+  - run_command
+  - read_file
+  - edit_file
+  - write_file
+  - agent_tool:
+      config_path: sub_agents/reviewer.yaml
+      # false: the coder gets another model call right after the review. true would end the coder's
+      # run on the review result and cost a harness continuation nudge.
+      skip_summarization: false
+generate_content_config: !include configs/sampling.yaml

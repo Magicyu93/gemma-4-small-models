@@ -1,0 +1,16 @@
+# v9: the reviewer is named submit_patch on purpose. The coder has no real submit_patch, so its usual
+# "I'm done, submit" move, and the harness's continuation nudges ("call submit_patch when ..."), both run a
+# review. Only this agent holds the real submit_patch tool (swegemma's, listed under tools below).
+# v8 smoke + 74 tasks of the full run: the coder never called a tool named "reviewer" in 51/74 tasks and
+# replied with text until the nudges ran out (44 tasks ended "stopped").
+name: submit_patch
+description: "Reviews your patch independently and submits it if it works. Call it when your check passes and every todo item is done. request: the file and function you changed and what you changed, then 'check:' and one shell command that shows the fix works. It answers SUBMITTED, or NOT SUBMITTED with ISSUE lines to fix."
+model: gemma-4-e4b-it-qat-w4a16-ct
+instruction: !include reviewer.md
+tools:
+  - run_command
+  - read_file
+  - submit_patch
+skills:
+  - skills/verify
+generate_content_config: !include reviewer_sampling.yaml

@@ -1,0 +1,130 @@
+task,explains,repro,locates,sufficient,missing,why
+fastapi_5077,3,1,2,2,Return annotation also needs the unwrapped function's globals,Unwrapping in get_typed_signature is stated; the same change in the return-annotation helper is a small natural extension.
+fastapi_5624,1,0,1,1,what goes wrong: sibling Security dependencies leak scopes into each other,Title only; the engineer must discover the shared-list mutation bug without any description of the wrong behaviour.
+fastapi_9425,2,1,1,3,,"Statement says a stringified ""None"" return annotation must resolve to None so 204 works, exactly what the test checks."
+fastapi_9555,3,2,1,3,,"Statement says to classify dependencies by their inspect.unwrap result, which is exactly what the wrapped sync/async/generator tests check."
+fastapi_9753,2,1,1,2,"Enumerated callable kinds (generators, methods, callable instances)",Unwrapping partial when classifying the dependency is the natural fix and covers all tested combinations.
+fastapi_11194,2,1,1,3,,"Statement says File after Form must not give 422, including multiple files, which is exactly what the tests check."
+fastapi_11355,1,0,0,2,failing case: callable-instance dependency under postponed annotations,"Title's Python 3.10 hint points to inspect.signature eval_str, the natural fix, though no failing scenario is given."
+fastapi_12942,3,2,1,3,,Statement gives the failing nested-Annotated union case and the fix direction; tests check exactly that body detection.
+fastapi_13207,2,1,1,2,exact expected schema when the flag is False (same as True),Including computed fields in the output schema when the flag is False is the natural fix and matches the existing expected schema.
+fastapi_13537,3,1,2,3,,"Statement gives the failing case, the root cause in _extract_form_body and the fix; tests check exactly that empty-string form behaviour."
+fastapi_13713,2,1,2,0,"constructor parameter is named openapi_external_docs, not external_docs","Tests call FastAPI(openapi_external_docs=...), while the statement names the parameter external_docs, so the natural implementation fails."
+fastapi_13786,2,1,2,0,"Exact WWW-Authenticate values (""APIKey"", ""Other""), changed detail text, new docs_src tutorial",Statement is self-declared outdated; tests need header values and detail messages that differ from what it describes.
+fastapi_13920,1,0,1,2,that aliases wrapping Annotated Depends parameters must be unwrapped,"Unwrapping TypeAliasType in parameter analysis is the natural fix, but the tested dependency scenario is not described."
+fastapi_14077,3,1,1,3,,"Replacing the 422 status constants with literal 422 everywhere, as stated, is all the test checks."
+fastapi_14099,2,1,1,1,exception semantics after yield; compatibility with except HTTPException in dependencies,"Goal is stated, but the large redesign of exit-stack timing and error handling must be guessed to satisfy many behavioural tests."
+fastapi_14186,2,1,1,0,New module name fastapi._compat.may_v1 exposing BaseModel,"Tests import may_v1 from fastapi._compat, a module name the statement never mentions and that cannot be inferred."
+fastapi_14246,1,0,1,1,failing scenario: nested response models with defaults get wrongly split schemas,Only a title and links; the engineer must rediscover the regression scenario and the exact expected OpenAPI snapshot unaided.
+fastapi_14258,2,1,1,0,AssertionError type and the exact error message text,Test matches an exact assertion message and exception type that the statement never gives.
+fastapi_14262,2,1,1,0,exact FastAPIError message for request-scoped dependency depending on function scope,"Scope semantics are stated, but a test matches an exact error message for an invalid combination never mentioned."
+fastapi_14266,1,0,1,2,Scheme passed via dependencies=[Depends(scheme)] must appear in OpenAPI security,"Title only, but one experiment reveals the missing OpenAPI security entry and the expected output is the natural one."
+fastapi_14297,3,2,2,3,,"Statement gives the failing code, the function and line, the root cause and the unwrap-Union fix that the tests check."
+fastapi_14301,3,1,2,3,,"Statement names get_parameterless_sub_dependant and says to forward depends.scope to get_dependant, which is the whole tested fix."
+fastapi_14303,3,2,2,3,,"Statement gives a runnable failing test, the code location, the exact fix and the chosen single-versus-list behaviour the tests check."
+fastapi_14306,3,1,2,0,"endpoint_ctx keyword argument and the ""Endpoint: <path>"" fallback format",Tests construct exceptions with an endpoint_ctx kwarg and expect an undocumented path-only format.
+fastapi_14349,1,0,1,2,"failing case: model field aliased ""$ref"" breaks OpenAPI generation","Searching ""$ref"" leads to the ref-replacing code; guarding non-string values is the natural fix, scenario must be guessed."
+fastapi_14356,3,2,1,3,,"Runnable example with expected output; header and cookie behaviour also stated, single values naturally stay scalar."
+fastapi_14360,3,1,1,3,,Both defects and their corrections are described exactly; tests check alias lookup success and the by-name 422 input content.
+fastapi_14361,2,0,1,2,"Which schema lacks ""$ref"" (empty Enum inside a union)","Title states the defect; grepping ""$ref"" in the v2 compat remapping finds it and skipping such schemas passes the snapshot."
+fastapi_14371,1,0,1,1,which alias cases fail and expected validation_alias precedence in params and schema,Statement only says aliases are fixed; the many tested alias behaviours must be reconstructed from xfailed tests in the repository.
+fastapi_14372,2,0,2,2,Hash must depend on fields such as scope,Any natural field-based hash for Depends and Security passes; only the equality semantics are left implicit.
+fastapi_14419,2,0,1,2,concrete example of which nested dependencies count as using scopes,The caching rule is stated and fixes the tested call counts; only the meaning of declaring scopes is slightly open.
+fastapi_14430,2,1,1,2,Function serialize_sequence_value is called directly with list[str] | None,Handling the pipe-union type alongside typing.Union in the optional-sequence check is the natural fix and passes.
+fastapi_14448,2,1,1,2,"full list of wrapper, partial and callable-class combinations tested","Rule that any async layer must be awaited is stated; a thorough unwrap implementation passes, but many combinations are left unlisted."
+fastapi_14455,1,0,1,2,"Expected merged, ordered scope list per scheme in operation security",Title asks to deduplicate schemes with different scopes; merging scopes into one entry is the natural reading and matches the snapshot.
+fastapi_14458,3,1,2,3,,"Regression, cause and the three functions needing a class check are named; the described fix passes the class-dependency tests."
+fastapi_14459,2,1,1,2,Concrete app layout that triggers the missing scopes,"Tests are behavioural OpenAPI checks matching the described corner case, though the scenario must be reconstructed from prose."
+fastapi_14463,3,2,2,3,,"Runnable example, root cause and exact shallow-copy line are given; the deep-copy fix yields the tested schema."
+fastapi_14479,3,2,2,0,"Exact text: ""Query parameter 'q' must be one of the supported types""","Tests match a message worded differently from the one the statement shows, so following the statement fails."
+fastapi_14482,1,0,1,1,failing scenario: Annotated arbitrary type with serializer as response-model field,Only a title and links; the failing case and the need to pass model config and metadata must be guessed.
+fastapi_14485,1,0,1,2,Failing scenario: dependency return type imported only under TYPE_CHECKING,Title points to unevaluable stringified annotations; falling back when eval_str raises NameError is the natural fix and passes.
+fastapi_14487,1,0,0,0,exact response text 'Validation errors:' and 'Field: (...)' format,Tests assert literal message strings of the rewritten docs example that the title-only statement never specifies.
+fastapi_14492,3,1,1,3,,Statement gives the exact wrong and right identifier values that the test asserts.
+fastapi_14512,1,0,1,2,failure symptom and example with callable Discriminator inside Annotated Body,"Title names the scenario well enough to reproduce; any correct fix gives the pydantic-determined schema, but debugging is unguided."
+fastapi_14583,1,0,1,0,"Exact warning message, DeprecationWarning category, and where warnings are raised",Tests filter on an exact message prefix and category that a title-only statement cannot determine.
+fastapi_14605,2,0,1,2,import path fastapi.exceptions for the new warning class,"Class name and purpose are given; fastapi.exceptions is the natural home, but the module path is not stated."
+fastapi_14609,2,1,1,0,Error type raised for pydantic.v1 models; which modules and exports go,"A two-line statement cannot determine the large removal, the resulting module layout or the specific error the tests expect."
+fastapi_14616,3,2,1,2,"Query, Header and Cookie Json[list] parameters are tested too",Cause and fix are explained for Form; the natural fix in the shared multidict lookup also covers the other tested parameter kinds.
+fastapi_14786,3,2,2,3,,"Statement names the function, file and the exact one-line fix, with before and after outputs."
+fastapi_14791,2,0,2,1,"exact schema entries: titles ""Input""/""Context"", ctx type object, not required","Fields and location are named, but tests compare exact schema dicts whose titles and types must be guessed."
+fastapi_14794,3,1,2,3,,"Statement names analyze_param and the exact change: skip special-type handling when Depends is present, which tests exercise."
+fastapi_14851,2,0,1,2,sync and async generator lifespans must also keep working,A backwards-compatible on_event reimplementation passes the event test; generator-lifespan handling is not mentioned but follows from keeping compatibility.
+fastapi_14873,3,2,2,3,,Runnable example plus exact cause in APIRouter.__init__ ordering; moving the assignment after super().__init__ passes the test.
+fastapi_14953,2,1,1,2,"base64 contentEncoding handling and new tutorial module, if tested",The exact schema replacement is stated and visible tests check only that; cut tests may need unstated tutorial details.
+fastapi_14962,2,0,1,0,Explicit response_class keeps json.dumps; tutorial010 rewritten to HTMLResponse with exact text,"Tests need the default-versus-explicit response class split and a specific docs example change, neither stated."
+fastapi_14964,2,0,2,1,"FastAPIDeprecationWarning on instantiation with message ""ORJSONResponse is deprecated""","Deprecation is requested, but warning category, trigger point and message prefix must be guessed to match the tests."
+fastapi_14978,1,0,1,1,"Default True, missing-header semantics, APIRouter parameter, nested router inheritance","Only the parameter name is given; default, exact semantics and router-level inheritance must be guessed like the gold patch."
+fastapi_14986,2,1,1,2,"exact escape form: \u003c, \u003e, \u0026 inside the JSON",Not persisting root_path is clear; the unicode-escape style for Swagger UI JSON is the usual choice but is not stated.
+fastapi_15023,0,0,1,0,New endpoint /image/stream-no-async-yield-from in the stream_data tutorial,Bare docs title; tests require a new tutorial route path and function name that cannot be inferred.
+fastapi_15030,1,0,0,0,"fastapi.sse module, EventSourceResponse, ServerSentEvent fields, headers, wire format",Tests import new modules and classes with specific fields and output format; none of this API is described.
+fastapi_15280,1,0,1,0,"vibe() must raise FastAPIError ""Are you kidding me""; prompt keyword",The test expects an April Fool's error message and signature that a title alone cannot reveal.
+fastapi_15588,2,1,1,0,"exact error text ""SSE '<field>' must be a single line""","Rejecting multi-line id/event is clear, but tests match an exact ValueError message that the statement never gives."
+fastapi_15589,2,1,1,2,"Applies to header models; 422 loc is [header, x_user_id]",Rejecting the underscore alias for header models is the natural fix; error location and precedence follow existing behaviour.
+fastapi_15661,1,0,0,0,"module scripts/prepare_release.py, its function names, signatures, CLI and error messages","Tests import specific functions, constants and a Typer app from a new script that the statement never describes."
+fastapi_15745,2,1,2,0,"Private names _IncludedRouter, _iter_included_route_candidates, scope key effective_route_context",Tests import new private helpers and read a specific scope key; the statement describes the refactor only at design level.
+fastapi_15763,1,0,1,1,nested-include scenario; truly empty effective path must still raise FastAPIError,"Title alone suggests dropping the check, but tests need effective-path validation for nested includes while still rejecting empty paths."
+fastapi_15785,1,0,1,0,"RouteContext class, its attributes, and get_openapi accepting contexts","Tests import RouteContext and rely on its attributes and get_openapi support, none of which is described."
+fastapi_15800,1,1,1,0,"whole design: fallback modes, check_dir, private route attributes, error handling","Only a call signature in the title; tests exercise fallback options, private attributes and detailed behaviours that cannot be inferred."
+httpx_3672,2,0,2,3,,"The tests only need HTTPParser.complete renamed to reset, which the statement states explicitly."
+requests_6589,2,0,2,2,Encoding is UTF-8; checked through Content-Length of a prepared request,Counting encoded bytes for str in super_len is stated; UTF-8 is the natural encoding choice.
+requests_6592,3,1,1,3,,Adding the too_early name to status code 425 while keeping existing names is exactly what the tests check.
+requests_6629,3,1,2,3,,"Statement gives the pickle round-trip failure, the MRO cause and the __reduce__ fix on JSONDecodeError; the test checks that round trip."
+requests_6644,2,1,1,2,trimming must happen in HTTPAdapter.request_url,"Wanted behaviour is clear and request_url is the natural place, but trimming elsewhere before urlopen would fail the test."
+requests_6757,1,0,0,0,is_urllib3_1 flag in requests.compat and super_len encoding change,"Statement describes a CI change only, while tests import an unnamed new symbol from requests.compat."
+requests_7205,3,1,1,3,,Statement says empty netrc entries must be ignored; the test checks exactly that get_netrc_auth returns None.
+requests_7309,3,1,2,3,,"Statement names the function and says parameters without '=' are skipped, which is exactly what tests assert."
+requests_7315,3,2,2,3,,"Statement names request_url(), says to stop collapsing leading slashes, and gives a URL whose double slash must be preserved."
+requests_7328,2,1,1,2,Each intermediate response's history must equal the preceding responses,Removing the self-reference by assigning history before appending is the natural fix and yields the prefix history tested.
+requests_7427,2,0,1,2,example entries: leading-dot handling and host:port subdomain matching,"Porting the referenced CPython fix yields the tested boundary matching, though the dot and port cases are not spelled out."
+requests_7433,3,1,2,3,,"Statement names prepare_body and gives the exact condition to use, which makes the proxy-stream test pass."
+requests_7502,2,0,2,2,"concrete failing object, e.g. NamedTemporaryFile passed as files",Title names the function and the failing detection; a hasattr read check is the natural fix and passes.
+requests_7505,2,1,1,2,The call sites: _encode_params and prepare_body with a __getattr__ proxy,Adding the hasattr read check to remaining SupportsRead isinstance checks passes; helper name is not tested.
+rich_2725,3,2,1,3,,Statement says mid and foot box elements are swapped and shows the correct output; reversing the order passes the tests.
+rich_2943,2,0,1,3,,Title says to clear the cached hash when clearing meta; the test only asserts _hash is None after clear_meta_and_links.
+rich_3006,2,1,1,3,,The faulty equality comparison against Parameter.empty is named and the identity-check fix is essentially unique and passes.
+rich_3043,1,0,1,2,What is wrong: <html> tag placed after </head>,The misplaced html tag is evident on reading the template and moving it is the natural fix.
+rich_3052,2,2,2,2,"returned value must be the original choice, not the typed input","Flag name, default and API are given; only the casing of the returned value has to be guessed."
+rich_3061,3,1,2,0,"New Text.extend_style method, exact split span layout, panel segment change",Tests call an unmentioned new method and assert exact span boundaries and merged panel segments.
+rich_3063,1,0,1,2,expected result: a single trailing backslash is doubled by escape(),Title points at escape() and trailing backslashes; doubling the trailing backslash is the natural fix and passes.
+rich_3064,0,0,1,1,The failing input: a markdown table with header but no body,"Bare title and link; the engineer must discover the partial-table crash unaided, though the fix is simple once found."
+rich_3067,1,0,0,2,that the URL in question is the ReprHighlighter URL regex,Title gives the wanted behaviour; finding the single URL regex in the highlighter is easy and adding tilde passes.
+rich_3105,0,0,0,0,"Everything: code tag needs style=""font-family:inherit"" in HTML export","Statement is only an issue number and a checklist, while tests match an exact HTML string."
+rich_3130,3,1,2,2,"exact styling of appended text, justification and padding in output","Appending like TextElement.on_text is prescribed, but tests compare exact ANSI output that depends on styling details."
+rich_3180,2,1,1,2,chop_cells is tested directly and must return forward-order chunks,"A correct folding fix naturally makes chop_cells forward and width-safe, but exact wrap expectations leave some risk."
+rich_3278,3,1,1,3,,"Statement states the exact range \x1b0 to \x1b? that the ANSI parser must strip, which is what the tests check."
+rich_3296,2,0,1,2,Exact expected rendering; before/after shown only as images,Title says Syntax padding must use the background colour override; styling the padding with the base style is the natural fix.
+rich_3454,2,1,2,3,,"Statement names the ReprHighlighter URL regex and says to add '@', which is exactly what the test checks."
+rich_3468,1,1,0,1,Process must exit with code 1 when piped to head,Where to catch the error and the required exit status of 1 both have to be guessed.
+rich_3469,0,0,0,0,where the extra space appears: markdown inline nodes after newline,A bare title and an issue link; the affected component and expected rendering cannot be inferred.
+rich_3470,0,0,1,1,Captured output must be excluded from the record buffer entirely,"Bare title; the required behaviour contradicts the existing test, so the design must be guessed."
+rich_3471,1,0,2,1,trigger: control codes such as \r in token content must be stripped,"Function is named, but neither the exception nor its cause is given; stripping control codes must be discovered."
+rich_3472,1,0,1,2,That the unset field is omitted from the pretty repr,Title hints at a dataclass with an unset field; skipping missing attributes in pretty printing is the natural fix and passes.
+rich_3480,1,0,1,1,"loop occurs when appending a Text to itself, also in append_text",Only a title and link; the self-append scenario and the second method must be guessed from reading the code.
+rich_3486,1,0,2,0,"Frame.last_instruction attribute with ((line, col), (line, col)) shape",Tests read an attribute name and tuple structure that the one-line statement does not define.
+rich_3506,1,0,2,2,what is wrong: wrong cut positions for mixed-width text,"The function is named and its contract is evident from code, so a correct split passes the positional tests."
+rich_3518,3,1,2,3,,"Statement says columns created by add_row should take Table.highlight, which is exactly what is tested."
+rich_3521,1,0,2,2,"failing inputs: mixed-width CJK text with spaces, cuts at every position","No failing case given, but the function's contract is clear and any correct cell-accurate split passes the property test."
+rich_3535,1,0,1,1,Box-drawing range U+2500-U+25FF must also match the regex,"Fixing the obvious range typos is inferable, but the test also requires box characters to match, a new range not mentioned."
+rich_3675,1,0,1,0,"TTY_COMPATIBLE values 0/1 semantics, precedence, FORCE_COLOR/NO_COLOR empty-value changes","The variable's accepted values, precedence and the related environment variable changes cannot be inferred from a one-line statement."
+rich_3676,1,0,0,0,Stack.notes list attribute on the traceback trace,Test asserts on a notes attribute of Stack whose name and location are not given.
+rich_3718,2,1,2,2,subtitle must also get the background; exact combined ANSI styles,Applying the panel style to the title is the natural fix; subtitle handling and exact escape codes are unstated.
+rich_3772,0,0,1,1,Scenario: exception whose __cause__ is itself loops forever in extract,"Bare title; the self-referential cause case has to be guessed, though a general cycle guard would pass."
+rich_3777,2,1,1,2,TTY_INTERACTIVE=1 forces interactive; other values fall back to auto-detect,Variable name and the meaning of 0 are stated; handling of 1 and unknown values follows the existing TTY_COMPATIBLE pattern.
+rich_3782,0,0,1,1,What is wrong: horizontal padding not subtracted from code width,Two-word title and a link; the defect and the exact expected rendering have to be discovered and guessed like the gold patch.
+rich_3882,3,1,2,3,,Names PromptBase.on_validate_error and says it must request markup explicitly; that one-line change passes the test.
+rich_3894,3,2,1,3,,Runnable reproduction and the fallback rule are given; the test only requires inspect not to raise.
+rich_3905,3,1,2,3,,"Statement gives the symptom, the function and the exact guard to add; the test checks empty output."
+rich_3930,2,1,1,0,"Names and signatures: split_graphemes, split_text, CellSpan, unicode data module",Tests import several new functions and types with exact return shapes that the statement never names.
+rich_3934,0,0,1,0,no newline may be written when Live rendered nothing; exact output,"A two-word title and a link give no behaviour, while the test asserts an exact escape-sequence output."
+rich_3935,0,0,0,0,"Component (Table), and padding rules for collapse_padding and pad_edge",Bare title naming no component; tests compare exact rendered output that depends on specific padding-width rules not stated anywhere.
+rich_3938,1,0,1,0,"new Segment.split_lines_terminator classmethod and its (line, bool) output",Tests call a new classmethod with a specific name and return shape that the title-only statement never mentions.
+rich_3942,1,0,1,0,"Every new style value and heading, rule and table layout change","Tests compare exact rendered output, and the statement gives no detail of the new styling."
+rich_3944,0,0,0,0,that unallocated codepoints above the table must have cell width 1,"""fix fonts"" plus a link reveals neither the function nor the expected cell width the test asserts."
+rich_3953,0,0,1,0,Trailing ZWJ width 0; control characters below 32 width 0,Bare title; the specific zero-width results for ZWJ sequences and non-printable characters cannot be inferred.
+rich_4006,1,0,2,1,"expected spans for leading zero-width characters, ZWJ and variation selectors","Function is named, but tests need specific zero-width span outputs that are design choices beyond stopping the loop."
+rich_4070,3,1,2,3,,"Per-file table states getpass is deferred to Console.input and Console leaves syntax's runtime imports, which is all the tests need."
+rich_4075,0,0,0,1,print() with no objects must honour end instead of emitting newline,"The cryptic title needs the scenario guessed; once guessed the expected output is natural, but nothing states it."
+rich_4076,0,0,0,0,That it concerns ANSI decoding and Text.from_ansi trailing newlines,A two-word title and a link do not say which component drops newlines or the expected output.
+rich_4077,1,0,1,2,that FileProxy is the class needing an isatty method,"""proxy isatty"" points to FileProxy delegating isatty to the wrapped file, which is the natural fix."
+rich_4079,0,0,1,1,Markdown table cells must keep inline code highlighting; exact ANSI output,Bare title; the bug must be discovered and the fix must reproduce an exact ANSI rendering.

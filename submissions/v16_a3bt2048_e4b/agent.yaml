@@ -1,0 +1,19 @@
+# v16 a3b-t2048: v16_a3b_e4b with thinking_budget 2048 / max_output_tokens 5120 only (A0 r1: 407/574 failed edits were exact
+# re-sends of a failed edit, the cut-thought loop; A1 smokes 1024 -> 2048: back-to-back repeats 26 -> 7).
+# v16 A3b (2026-11-22, docs/v16_plan.md): A2b + cost-aware control inside the tools (guide principle 4).
+# Every helper ends with "[XmYYs of 8m used; NEXT STEP]" (edit by 4 min, tests after the last change, review after
+# tests, submit at < 90 s left; stages from file mtimes vs /tmp/swe flags). Identical view (same file state) or
+# search calls get a one-line notice instead of the same output (loop guard); /usr/local/bin/grep wraps the real grep
+# and notes an identical repeat over unchanged files (A2b smoke: one task ran the same grep 24x).
+name: swe_agent
+model: gemma-4-e4b-it-qat-w4a16-ct
+description: Fixes one issue in a Python repository.
+instruction: !include system.md
+tools:
+  - run_command
+  - edit_file
+  - submit_patch
+  - get_status
+skills:
+  - skills/tools/scripts   # skill `scripts`: scripts/setup.py installs search, view, tests, review, pytest
+generate_content_config: !include sampling.yaml

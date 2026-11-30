@@ -1,0 +1,2 @@
+{"instance_id": "fastapi_14786", "repo": "fastapi/fastapi", "resolved": true, "agent_patch_size": 404, "test_exit_code": 0, "duration_seconds": 293.62, "error": null, "tool_calls": 11, "total_llm_calls": 13, "task_index": 1, "env_folder": "fastapi-5022eb455e"}
+{"instance_id": "rich_3471", "repo": "Textualize/rich", "resolved": false, "agent_patch_size": 975, "test_exit_code": 1, "duration_seconds": 712.72, "error": null, "tool_calls": 22, "total_llm_calls": 24, "task_index": 1, "env_folder": "rich-8be1b6cad6"}

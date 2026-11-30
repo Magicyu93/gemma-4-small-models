@@ -1,0 +1,26 @@
+# v13 (2026-11-20, user: "rebuild the v12 agents loop"): a sequential pipeline explore -> plan -> execute -> submit.
+# - explorer (run_command, read_file, write_file only for the behaviour test; skills find + suite): batches its
+#   searches and reads, runs the WHOLE existing test suite on the unchanged code with the grader's command (suite.py,
+#   cached for check.py, so the executor's checks only pay for the run with the change), writes the behaviour test
+#   tests/test_swe_issue.py and confirms with suite.py that it fails on the current code. The hidden tests are not in
+#   the repository, so the suite alone cannot show the failing test: the behaviour test is that failing test. Its
+#   answer (output_key findings) = WHERE / FAILING TEST / TESTS WILL CHECK.
+# - planner (run_command only): writes the todo items to /tmp/todo.md and answers with the same items (output_key
+#   plan), which the executor's instruction renders on every call. v12's separate todo_writer is folded in.
+# - execute_loop: LoopAgent around the executor (read_file, edit_file, run_command for git grep / new files; skill
+#   check). The executor works edit -> check until check.py says PASS, then replies PASS (output_key exec_status).
+#   No tool in the registry can escalate, so the loop always runs max_iterations rounds: a round that starts with
+#   exec_status PASS answers PASS at once (one short model call). A round that stops early (text reply without a
+#   PASS, the v8-v12 failure mode) just starts the next round, with no harness nudge and no pipeline restart.
+# - submitter (submit_patch only, include_contents none): always runs last, so the harness sees patch_submitted and
+#   ends the task. Time limit or tool budget hit earlier: the harness grades the working tree as it is.
+# - The harness is not resumable: a nudge (only if the submitter answers without calling submit_patch) restarts the
+#   pipeline at the explorer; the explorer, planner and executor see their saved state and answer at once.
+name: swe_agent
+agent_class: SequentialAgent
+description: Explores the code, plans the fix, executes and checks it in a loop, then submits it.
+sub_agents:
+  - config_path: sub_agents/explorer.yaml
+  - config_path: sub_agents/planner.yaml
+  - config_path: sub_agents/execute_loop.yaml
+  - config_path: sub_agents/submitter.yaml

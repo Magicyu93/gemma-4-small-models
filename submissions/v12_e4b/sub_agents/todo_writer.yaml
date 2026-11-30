@@ -1,0 +1,15 @@
+# v12 todo_writer: copies the planner's numbered items to /tmp/todo.md, which check.py reads to mark items done.
+# A separate agent because one tool and one obvious call is the most reliable shape for E4B (v10: the coder wrote
+# the todo heredoc in 5/129 tasks when it was one step of seven). include_contents none: it sees only its
+# instruction (with {plan} rendered) and the planner's last reply, a few hundred tokens.
+# No output_key: its "DONE" reply must not overwrite `plan`.
+name: todo_writer
+model: gemma-4-e4b-it-qat-w4a16-ct
+description: Writes the plan's numbered items to /tmp/todo.md.
+instruction: !include todo_writer.md
+include_contents: none
+disallow_transfer_to_parent: true
+disallow_transfer_to_peers: true
+tools:
+  - run_command
+generate_content_config: !include todo_writer_sampling.yaml

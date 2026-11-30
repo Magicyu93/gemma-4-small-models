@@ -1,0 +1,9 @@
+# v15 plan loop: reruns the planner once when its answer has no REPRO: line (v14: 24 of 129 planners wrote their
+# tool calls as text (```json blocks, "run_skill_script ..." lines) and ended with no repro and no todo list). A
+# planner whose plan is complete repeats it in one short model call (see planner.md "Plan so far").
+name: plan_loop
+agent_class: LoopAgent
+description: Runs the planner until it has a plan with a repro result, at most twice.
+max_iterations: 2
+sub_agents:
+  - config_path: planner.yaml

@@ -1,0 +1,30 @@
+# v21 (2026-11-25) = v20 + the restart also fires when the last landed edit is 2 minutes old (an edit loop after a
+# first edit: ~2 of the ~8 solvable tasks a run misses), and the summary says what the tests said.
+# v20 (2026-11-25): one agent that restarts with a clean history when no edit has landed after 2 minutes.
+# Evidence (replays of real v18 r2 decisions, scripts/eval/replay.py, scripts/v19/replay_*.py):
+# - resolved tasks land their first edit 30 s (median) to ~95 s (max) after the coder starts; a task with no landed
+#   edit after 2 minutes is almost never resolved (0-2 per run), yet 6 minutes of budget are left;
+# - right after a failed edit_file, in its real (long) history the model sends another edit that fails 59% of the
+#   time and one that matches the file 4%; in a fresh history with one clean view, 88% of its edits match;
+# - 70% of edit_file calls fail (509 of 722), and 284 calls in 33 tasks were helper commands sent as tool calls,
+#   which the harness cannot parse and the model repeats with its own bad call in its history.
+# How: include_contents none = after every harness nudge the agent sees only this prompt (which carries the issue,
+# {problem_description}) and the nudge. swe.py switches the helper commands off once 2 minutes pass without a source
+# change and asks for the reply RESTART (replayed: 72% reply it at once; any text reply ends the turn, the harness
+# nudges, the history is gone). The first call is always setup.py, which then prints where the task stands (what was
+# searched and viewed, what is changed, test status) and the next step, all from files in /tmp/swe.
+# The agents `scripts` and `setup` of v18/v19 are gone: with include_contents none the coder would not see their
+# output, so it calls setup itself as in v16 A4 (setup first in 116-118 of 129 tasks there).
+name: swe_agent
+model: gemma-4-e4b-it-qat-w4a16-ct
+description: Fixes one issue in a Python repository.
+instruction: !include system.md
+include_contents: none
+tools:
+  - run_command
+  - edit_file
+  - submit_patch
+  - get_status
+skills:
+  - skills/tools/scripts   # skill `scripts`: scripts/setup.py
+generate_content_config: !include sampling.yaml

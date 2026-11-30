@@ -1,0 +1,1 @@
+{"instance_id": "requests_7433", "repo": "psf/requests", "resolved": false, "agent_patch_size": 584, "test_exit_code": 1, "duration_seconds": 77.74, "error": null, "tool_calls": 6, "total_llm_calls": 8, "task_index": 1}

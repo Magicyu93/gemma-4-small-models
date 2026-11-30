@@ -1,0 +1,7 @@
+# A single fixed call: no sampling spread, almost no thinking.
+temperature: 0.0
+top_p: 0.95
+max_output_tokens: 512
+thinking_config:
+  thinking_budget: 64
+  include_thoughts: true   # as v12 todo_writer (worked 4/4); harness ends on patch_submitted either way

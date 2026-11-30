@@ -1,0 +1,55 @@
+# 2026-11-20 (no test_writer, user: "we would only need the existing tests to pass, new tests written may not pass
+#   which make things more complicated"): pipeline is planner -> todo_writer -> coder again. check.py no longer wants
+#   /tmp/test_issue.py or tests/test_swe_issue.py: PASS = patch applies, compiles, imports, and no existing test that
+#   passes on HEAD fails with it (full-suite gate). A changed tests/test_swe_issue.py is now a PROBLEM like any test
+#   file. The probe-only /tmp/issue_tests hook (scripts/task_validity/probe_check.py) still works.
+# 2026-11-20 (prompt trim, user asked): coder.md 1976 -> ~1.2k tokens, test_writer.md trimmed. In smoke2 the coder
+#   submitted after a FAIL in 4/4 tasks with the rule buried at the end of a ~250-word check paragraph; the submit
+#   gate is now its own section at the top, the grader explanation is left to the check skill's SKILL.md, and repeated
+#   skill_name notes are shortened. Pre-trim copy: submissions/_backup_2026-11-20_pre_prompt_trim/v12_e4b.
+# 2026-11-19 (text replies): in the 5-task smoke, coder and test_writer ended turns with code as TEXT instead of a
+#   tool call 28 times (test_writer: the test as a ```python block in 4/5 tasks; coder: edits as ```json). In
+#   fastapi_9753 the later agents took the text for done work, and the coder submitted an EMPTY patch after the check
+#   said "no source change yet", blaming the check. Now: the test_writer has write_file and writes
+#   tests/test_swe_issue.py (check.py accepts it next to /tmp/test_issue.py; it is out of the graded patch, as the
+#   grader resets/cleans touched test files); check.py's empty-patch result says code in a reply is never applied
+#   and an empty patch scores 0; coder.md says an edit written as text must be sent with edit_file.
+# 2026-11-19 (both v11 and v12): (1) full-suite gate: check.py/verify.py run the whole tests/ folder and report
+#   only tests that fail with the change but not on a clean copy of HEAD (cached once per task, new failures re-run
+#   once for flakiness; falls back to the closest test files when the suite takes over 75 s). (2) skill names = script
+#   names: locate -> find (scripts/find.py), verify -> check (scripts/check.py); v11 keeps verify only for the
+#   reviewer (scripts/verify.py). Smoke (5 tasks each): the first find.py call omitted skill_name in 10/10 tasks, and
+#   every wrong guess came from the script name (finder, check); prompts now say "skill_name is always the script's
+#   file name without .py" next to each call.
+# v12 (2026-11-19): v11 with plan-first and a dynamic todo list made structural, and no reviewer.
+# Why (v10 traces, 129 tasks): the todo list was written in 5/129 tasks and the coder's first call was ls/grep in
+# 119/128, so "plan first" as a prompt step did not happen. The reviewer's verdict equalled the coder's own check in
+# 164/207 reviews (verify.py repeats check.py), it passed a failing check 40 times, it cost 22% of all time, and in
+# 94 tasks it wrote SUBMITTED without calling submit_patch, so the harness nudged 3 times and the task "stopped".
+# v12:
+# - root is a SequentialAgent: planner -> todo_writer -> test_writer -> coder. The planner (search/read only, no edit tool) ends
+#   with a text plan, saved to state as `plan` (output_key); every task gets a plan because the planner's answer
+#   IS the plan. The todo_writer (one run_command, include_contents none) copies the plan's numbered items to
+#   /tmp/todo.md. The coder's instruction renders {plan?} on every model call.
+# - dynamic todo: check.py prints /tmp/todo.md with each item marked [x]/[ ] from the diff (file changed and the
+#   item's backticked names in the changed lines), and its NEXT line names the first open item. The coder appends
+#   items it discovers (cat >>).
+# - no reviewer: the coder holds the real submit_patch again (v7, without a reviewer: submitted 119/129, median 0
+#   nudges). verify.py is gone; check.py is the only check.
+# - The harness never makes the session resumable, so each continuation nudge restarts the SequentialAgent at the
+#   planner. The planner then sees its old plan ({plan?}) and the whole conversation, calls no tool and answers
+#   with the plan updated (DONE marks, missing items), and the todo_writer rewrites /tmp/todo.md from it.
+# - check (2026-11-19, user: "the check should be an offline version of the real submission"): check.py replays the
+#   grader (graded-patch extraction with its protected-file rules, fresh checkout + git apply, the grader's pytest
+#   command) with the behaviour test /tmp/test_issue.py standing in for the hidden tests. The test_writer (between
+#   todo_writer and coder) writes that test from the issue before any code change and confirms it fails on the
+#   current code; PASS = it fails without the patch, passes with it, and no existing related test breaks.
+#   Sanity runs before this: check PASS while the grader failed (the check only ran existing tests), and the coder
+#   submitted on FAIL in 3 of 4 tasks; check.py's FAIL line now says the grader would fail it too.
+name: swe_agent
+agent_class: SequentialAgent
+description: Plans the fix, writes the todo list, then implements, checks and submits it.
+sub_agents:
+  - config_path: sub_agents/planner.yaml
+  - config_path: sub_agents/todo_writer.yaml
+  - config_path: sub_agents/coder.yaml

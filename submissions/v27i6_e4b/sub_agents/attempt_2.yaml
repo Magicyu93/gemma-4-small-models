@@ -1,0 +1,14 @@
+# v24: one of the two attempts (v23's agent without submit_patch and get_status; its repository copy is /workspace/w2).
+# A text reply ends the attempt: there is no nudge inside the ParallelAgent.
+name: attempt_2
+model: gemma-4-e4b-it-qat-w4a16-ct
+description: One of two attempts to fix the issue, in its own copy of the repository.
+instruction: !include attempt_2.md
+disallow_transfer_to_parent: true
+disallow_transfer_to_peers: true
+tools:
+  - run_command
+  - edit_file
+skills:
+  - skills/t2/scripts   # skill `scripts`: scripts/setup.py for the copy w2
+generate_content_config: !include sampling.yaml

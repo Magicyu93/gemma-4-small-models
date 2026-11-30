@@ -1,0 +1,17 @@
+# v16 A1b (2026-11-22, docs/v16_plan.md): A0 + search/view only (guide principle 3), stock edit_file kept.
+# Why not A1's shell edit/insert: in the A1/A2 smokes E4B sent edits with no heredoc (16x in fastapi_14458; the
+# thought holding the code was cut by the thinking budget), passed code as quoted \n strings, called a made-up
+# `insert` function tool and fell back to sed -i: it wants edits as structured arguments. view prints cat -n style
+# lines (number, tab, code), the format str_replace editors show. read_file removed (view replaces it).
+name: swe_agent
+model: gemma-4-e4b-it-qat-w4a16-ct
+description: Fixes one issue in a Python repository.
+instruction: !include system.md
+tools:
+  - run_command
+  - edit_file
+  - submit_patch
+  - get_status
+skills:
+  - skills/tools/scripts   # skill `scripts`: scripts/setup.py installs search and view
+generate_content_config: !include sampling.yaml

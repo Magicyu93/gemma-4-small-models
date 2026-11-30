@@ -1,0 +1,8 @@
+# One fixed call, thinking off (thinking_budget 0 -> enable_thinking false). Smoke 3 with thinking 2048: the agent
+# worked on the issue through the skill tools for the whole 8 minutes in 2/7 tasks; smoke 1 (thinking 0): <= 12 calls.
+temperature: 0.2
+top_p: 0.95
+max_output_tokens: 512
+thinking_config:
+  thinking_budget: 0
+  include_thoughts: false

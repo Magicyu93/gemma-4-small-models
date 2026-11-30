@@ -1,0 +1,7 @@
+# The test scout makes two fixed calls and copies their results: little thinking needed.
+temperature: 0.2
+top_p: 0.95
+max_output_tokens: 1536
+thinking_config:
+  thinking_budget: 256
+  include_thoughts: true

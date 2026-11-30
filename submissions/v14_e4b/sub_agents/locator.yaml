@@ -1,0 +1,17 @@
+# v14 locator (explore branch 2): finds and prints all the code the fix touches. No read_file: it reads with
+# /tmp/show.py, several ranges in one run_command (v13: 20 reads went out in 17 separate responses; reads without
+# a range returned only the first 150 lines). /tmp/find.py and /tmp/show.py are copied by its install skill call
+# (no list argument on any skill call). Its printed code stays in the session: the planner and executor see it as
+# "For context: [locator] ...", so the executor can copy old_string from it.
+name: locator
+model: gemma-4-e4b-it-qat-w4a16-ct
+description: Finds where the fix goes and prints the related code.
+instruction: !include locator.md
+output_key: locate_findings
+disallow_transfer_to_parent: true
+disallow_transfer_to_peers: true
+tools:
+  - run_command
+skills:
+  - skills/locate/scripts   # skill `scripts`: scripts/install.py copies find.py and show.py to /tmp
+generate_content_config: !include sampling.yaml

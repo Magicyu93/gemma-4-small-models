@@ -1,0 +1,742 @@
+<title>swegemma Agent Flow</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: header, then a two-pane player (flow diagram | step card + meters + context), then reference tables.
+   Tokens follow docs/harness_map.html so the two pages read as one set. */
+:root{
+  --bg:#f5f7fa; --panel:#ffffff; --fg:#18202c; --muted:#5a6575; --line:#c7cfdb; --faint:#e6eaf0;
+  --host:#2d6bd3; --llm:#7647c0; --boxa:#0c8577; --boxb:#a86d12; --fail:#c03d0b; --ok:#16793d; --warn:#a15c00;
+  --display:"Space Grotesk",system-ui,sans-serif;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f131a; --panel:#161c25; --fg:#e3e8ef; --muted:#97a1b1; --line:#2f3947; --faint:#1f2732;
+  --host:#6c9eff; --llm:#b393f2; --boxa:#3cc3b2; --boxb:#e3a748; --fail:#f2804f; --ok:#52cc7d; --warn:#e8a83e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f131a; --panel:#161c25; --fg:#e3e8ef; --muted:#97a1b1; --line:#2f3947; --faint:#1f2732;
+  --host:#6c9eff; --llm:#b393f2; --boxa:#3cc3b2; --boxb:#e3a748; --fail:#f2804f; --ok:#52cc7d; --warn:#e8a83e; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.55 var(--sans);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:36px 72px}
+main{max-width:1240px;margin:0 auto;display:grid;gap:40px}
+header{display:grid;gap:10px;max-width:78ch}
+h1{font:600 2rem/1.15 var(--display);margin:0;text-wrap:balance}
+h2{font:600 1.3rem/1.25 var(--display);margin:0;text-wrap:balance}
+h3{font:600 1.02rem/1.3 var(--display);margin:0}
+p{margin:0;max-width:75ch}
+.eyebrow{font:500 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+code,.mono{font-family:var(--mono)}
+code{font-size:13px;background:color-mix(in srgb,var(--fg) 7%,transparent);padding:1px 5px;border-radius:4px}
+section{display:grid;gap:14px;min-width:0}
+
+/* legend */
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{width:12px;height:12px;border-radius:3px;border:2px solid currentColor;display:inline-block}
+
+/* scenario picker */
+.scenarios{display:flex;flex-wrap:wrap;gap:8px}
+.scenarios button{font:500 14px var(--sans);color:var(--fg);background:var(--panel);border:1px solid var(--line);
+  border-radius:999px;padding:7px 14px;cursor:pointer;display:inline-flex;gap:8px;align-items:center}
+.scenarios button:hover{border-color:var(--host)}
+.scenarios button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.scenarios .dot{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.scenarios .dot.fail{background:var(--fail)} .scenarios .dot.warn{background:var(--warn)}
+.scen-desc{color:var(--muted);font-size:14px;max-width:90ch}
+
+/* player */
+.player{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:980px){.player{grid-template-columns:minmax(0,1fr)}}
+.pane{background:var(--panel);border:1px solid var(--line);border-radius:12px;min-width:0}
+.diagram{padding:10px;overflow-x:auto;position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px)}
+@media (max-width:980px){.diagram{position:static}}
+.diagram svg{display:block;width:100%;min-width:560px;height:auto}
+
+svg .node rect{fill:color-mix(in srgb,var(--c) 6%,var(--panel));stroke:color-mix(in srgb,var(--c) 55%,var(--line));stroke-width:1.4;transition:fill .2s,stroke-width .2s}
+svg .node .t{font:600 13px var(--sans);fill:var(--fg)}
+svg .node .s{font:400 10.5px var(--sans);fill:var(--muted)}
+svg .node.visited rect{fill:color-mix(in srgb,var(--c) 16%,var(--panel));stroke:var(--c);stroke-width:2}
+svg .node.active rect{fill:color-mix(in srgb,var(--c) 30%,var(--panel));stroke:var(--c);stroke-width:3}
+svg .k-host{--c:var(--host)} svg .k-llm{--c:var(--llm)} svg .k-boxa{--c:var(--boxa)} svg .k-boxb{--c:var(--boxb)} svg .k-fail{--c:var(--fail)}
+svg .edge{fill:none;stroke:var(--line);stroke-width:1.6;marker-end:url(#arr)}
+svg .edge.dash{stroke-dasharray:4 3}
+svg .edge.on{stroke:var(--fg);stroke-width:2.4;marker-end:url(#arrOn);stroke-dasharray:6 4;animation:flow .7s linear infinite}
+svg .edge.on.bad{stroke:var(--fail);marker-end:url(#arrBad)}
+@keyframes flow{to{stroke-dashoffset:-20}}
+svg .elabel{font:500 10px var(--mono);fill:var(--muted)}
+svg .frame{fill:none;stroke:var(--llm);stroke-width:1.2;stroke-dasharray:5 4;opacity:.7}
+svg .flabel{font:500 10.5px var(--mono);fill:var(--llm)}
+svg .zone{font:500 10px var(--mono);fill:var(--muted);letter-spacing:.06em}
+
+.side{display:grid;gap:14px;min-width:0}
+.card{padding:16px 18px;display:grid;gap:10px;min-width:0}
+.stepbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between}
+.controls{display:flex;gap:6px;flex-wrap:wrap}
+.controls button{font:500 13px var(--sans);color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer;min-width:44px}
+.controls button:hover:not(:disabled){border-color:var(--host)}
+.controls button:disabled{opacity:.4;cursor:default}
+.controls button.primary{background:var(--host);border-color:var(--host);color:#fff}
+.stepcount{font:500 12px var(--mono);color:var(--muted)}
+.progress{display:flex;gap:3px}
+.progress b{flex:1;height:4px;border-radius:2px;background:var(--faint);cursor:pointer}
+.progress b.done{background:color-mix(in srgb,var(--host) 45%,var(--faint))}
+.progress b.cur{background:var(--host)}
+.step-title{font:600 1.12rem/1.3 var(--display);margin:0}
+.step-body{font-size:14.5px;color:var(--fg)}
+.step-body p+p{margin-top:8px}
+.ref{font:12px var(--mono);color:var(--muted)}
+.ref code{font-size:12px}
+.payload{margin:0;font:12.5px/1.5 var(--mono);background:color-mix(in srgb,var(--fg) 5%,var(--panel));border:1px solid var(--line);
+  border-radius:8px;padding:10px 12px;white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto}
+.payload-label{font:500 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+
+/* meters */
+.meters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;padding:14px 18px}
+@media (max-width:520px){.meters{grid-template-columns:minmax(0,1fr)}}
+.meter{display:grid;gap:5px;min-width:0}
+.meter .lab{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--muted)}
+.meter .val{font:500 12.5px var(--mono);color:var(--fg);font-variant-numeric:tabular-nums}
+.bar{height:8px;border-radius:4px;background:var(--faint);overflow:hidden;position:relative}
+.bar i{display:block;height:100%;width:0;background:var(--host);border-radius:4px;transition:width .35s ease}
+.bar i.warn{background:var(--warn)} .bar i.fail{background:var(--fail)} .bar i.llm{background:var(--llm)}
+.dots{display:flex;gap:6px;padding-top:1px}
+.dots b{width:14px;height:14px;border-radius:50%;border:2px solid var(--line)}
+.dots b.on{background:var(--warn);border-color:var(--warn)}
+.pill{display:inline-block;font:500 12px var(--mono);padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.pill.ok{color:var(--ok);border-color:var(--ok)} .pill.warn{color:var(--warn);border-color:var(--warn)} .pill.fail{color:var(--fail);border-color:var(--fail)}
+.errline{grid-column:1/-1;font:12.5px var(--mono);color:var(--fail);min-height:1.2em}
+.outcome{grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+
+/* context transcript */
+.ctx{padding:14px 18px;display:grid;gap:10px}
+.ctx-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.ctx-note{font-size:12.5px;color:var(--muted)}
+.ctx-list{display:grid;gap:6px;max-height:340px;overflow:auto;padding-right:4px}
+.msg{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;align-items:start;border-left:3px solid var(--c,var(--line));padding:5px 0 5px 9px;border-radius:2px}
+.msg.new{background:color-mix(in srgb,var(--c,var(--host)) 9%,transparent)}
+.msg .role{font:500 11px var(--mono);color:var(--c,var(--muted));white-space:nowrap;padding-top:1px}
+.msg .txt{font:12px/1.45 var(--mono);white-space:pre-wrap;word-break:break-word;color:var(--fg);max-height:5.8em;overflow:hidden}
+.msg .tok{grid-column:2;font:11px var(--mono);color:var(--muted)}
+.msg.outside{opacity:.75;border-left-style:dashed}
+.r-sys{--c:var(--muted)} .r-user{--c:var(--host)} .r-think{--c:color-mix(in srgb,var(--llm) 60%,var(--muted))} .r-call{--c:var(--llm)}
+.r-res{--c:var(--boxa)} .r-err{--c:var(--fail)} .r-text{--c:var(--llm)} .r-nudge{--c:var(--warn)} .r-note{--c:var(--muted)}
+
+/* reference tables */
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;min-width:720px;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid var(--line)}
+th{font:500 12px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);background:color-mix(in srgb,var(--fg) 3%,var(--panel))}
+tr:last-child td{border-bottom:0}
+td code{font-size:12.5px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.note{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:grid;gap:6px;font-size:14px}
+.note p{color:var(--muted)}
+.foot{color:var(--muted);font-size:13px}
+button:focus-visible,.progress b:focus-visible{outline:2px solid var(--host);outline-offset:2px}
+@media (prefers-reduced-motion: reduce){svg .edge.on{animation:none}.bar i{transition:none}}
+</style>
+
+<main>
+<header>
+  <div class="eyebrow">swegemma 0.2.11 · adk-submission 0.2.13 · google-adk 1.36.1</div>
+  <h1>How the harness drives your agent</h1>
+  <p>Step through one task as <code>swegemma/harness/agent_runner.py</code> runs it: what the model is sent, what the budget gate does with each tool call, when the harness nudges, and why the loop ends. Every rule shown comes from the installed source; file and line references are given for each step. The example task is the real <code>rich_3676</code> ("Add support for Exception.__notes__"); the tool calls, timings and token counts are illustrative.</p>
+  <p>Budgets are the ones our submissions declare in <code>eval_config.yaml</code>: 100 tool calls, 8 minutes, 200 turns, 240 s per command, <code>max_output_tokens</code> 3,072 (so a request fits vLLM's 32,768-token window only while the prompt stays under 29,696 tokens).</p>
+  <div class="legend" aria-label="Diagram colors">
+    <span style="color:var(--host)"><i></i>harness code</span>
+    <span style="color:var(--llm)"><i></i>model (vLLM)</span>
+    <span style="color:var(--boxa)"><i></i>Container A (agent sandbox)</span>
+    <span style="color:var(--boxb)"><i></i>Container B (grading)</span>
+    <span style="color:var(--fail)"><i></i>failure path</span>
+  </div>
+</header>
+
+<section aria-labelledby="play-h">
+  <h2 id="play-h">Pick a scenario</h2>
+  <div class="scenarios" id="scenarios" role="group" aria-label="Scenarios"></div>
+  <p class="scen-desc" id="scenDesc"></p>
+
+  <div class="player">
+    <div class="pane diagram">
+      <svg viewBox="0 0 640 800" role="img" aria-labelledby="svgT">
+        <title id="svgT">Agent loop: setup, prompt, ADK run with model calls and tool calls, outer-loop checks, nudges, patch extraction and grading</title>
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--line)"/></marker>
+          <marker id="arrOn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--fg)"/></marker>
+          <marker id="arrBad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--fail)"/></marker>
+        </defs>
+
+        <rect class="frame" x="14" y="168" width="612" height="262" rx="12"/>
+        <text class="flabel" x="26" y="422">runner.run_async(): one ADK run, any number of model calls</text>
+
+        <!-- edges -->
+        <path class="edge" id="e-setup-prompt" d="M320,66 V94"/>
+        <path class="edge" id="e-prompt-llm" d="M320,144 V204"/>
+        <path class="edge" id="e-llm-gate" d="M410,236 H450"/>
+        <text class="elabel" x="430" y="229" text-anchor="middle">call</text>
+        <path class="edge" id="e-gate-tool" d="M535,268 V330"/>
+        <text class="elabel" x="543" y="303">+1 call</text>
+        <path class="edge dash bad" id="e-gate-result" d="M470,268 L412,334"/>
+        <text class="elabel" x="452" y="320">refused</text>
+        <path class="edge" id="e-tool-result" d="M450,362 H410"/>
+        <path class="edge" id="e-result-llm" d="M325,330 V268"/>
+        <text class="elabel" x="333" y="303">next call</text>
+        <path class="edge bad" id="e-llm-error" d="M240,236 H190"/>
+        <text class="elabel" x="215" y="229" text-anchor="middle">raises</text>
+        <path class="edge" id="e-llm-turnend" d="M270,268 V298 H105 V330"/>
+        <text class="elabel" x="190" y="292" text-anchor="middle">text only</text>
+        <path class="edge" id="e-turnend-checks" d="M105,394 V462"/>
+        <path class="edge" id="e-checks-nudge" d="M535,518 V550"/>
+        <path class="edge" id="e-nudge-llm" d="M620,578 H634 V186 H370 V204"/>
+        <path class="edge" id="e-checks-extract" d="M105,518 V550"/>
+        <path class="edge dash bad" id="e-error-extract" d="M20,236 H6 V578 H20"/>
+        <path class="edge" id="e-extract-gate2" d="M105,606 V636"/>
+        <path class="edge" id="e-gate2-verify" d="M105,692 V722"/>
+        <text class="elabel" x="113" y="711">patch not empty</text>
+
+        <!-- nodes -->
+        <g class="node k-host" data-node="setup"><rect x="20" y="16" width="600" height="50" rx="8"/>
+          <text class="t" x="34" y="37">Container A setup</text>
+          <text class="s" x="34" y="55">wheels · snapshot at base_commit · pip -e · test deps · pytest.ini · baseline commit · clock not running</text></g>
+        <g class="node k-host" data-node="prompt"><rect x="20" y="94" width="600" height="50" rx="8"/>
+          <text class="t" x="34" y="115">compile agent.yaml, build the first user message</text>
+          <text class="s" x="34" y="133">session.state = {problem_description, hints} · build_agent_prompt() · start_agent_session(): clock starts</text></g>
+        <g class="node k-llm" data-node="llm"><rect x="240" y="204" width="170" height="64" rx="8"/>
+          <text class="t" x="254" y="230">Model call</text>
+          <text class="s" x="254" y="250">system + whole history</text></g>
+        <g class="node k-host" data-node="gate"><rect x="450" y="204" width="170" height="64" rx="8"/>
+          <text class="t" x="464" y="230">Budget gate</text>
+          <text class="s" x="464" y="250">check_budget()</text></g>
+        <g class="node k-boxa" data-node="tool"><rect x="450" y="330" width="170" height="64" rx="8"/>
+          <text class="t" x="464" y="356">Tool runs</text>
+          <text class="s" x="464" y="376">docker exec, Container A</text></g>
+        <g class="node k-host" data-node="result"><rect x="240" y="330" width="170" height="64" rx="8"/>
+          <text class="t" x="254" y="356">Result appended</text>
+          <text class="s" x="254" y="376">function_response</text></g>
+        <g class="node k-fail" data-node="error"><rect x="20" y="204" width="170" height="64" rx="8"/>
+          <text class="t" x="34" y="230">Exception</text>
+          <text class="s" x="34" y="250">overflow, timeout, crash</text></g>
+        <g class="node k-llm" data-node="turnend"><rect x="20" y="330" width="170" height="64" rx="8"/>
+          <text class="t" x="34" y="356">No tool call</text>
+          <text class="s" x="34" y="376">run_async returns</text></g>
+        <g class="node k-host" data-node="checks"><rect x="20" y="462" width="600" height="56" rx="8"/>
+          <text class="t" x="34" y="485">Outer-loop checks, in this order</text>
+          <text class="s" x="34" y="504">patch submitted? → time left? → tool calls left? → turns left? → 3 nudges already sent?</text></g>
+        <g class="node k-host" data-node="nudge"><rect x="450" y="550" width="170" height="56" rx="8"/>
+          <text class="t" x="464" y="573">Nudge</text>
+          <text class="s" x="464" y="592">new user message</text></g>
+        <g class="node k-host" data-node="extract"><rect x="20" y="550" width="400" height="56" rx="8"/>
+          <text class="t" x="34" y="573">Patch extraction</text>
+          <text class="s" x="34" y="592">submitted diff, else fallback git diff · strip test/config files</text></g>
+        <g class="node k-host" data-node="gate2"><rect x="20" y="636" width="600" height="56" rx="8"/>
+          <text class="t" x="34" y="659">Phase 2 gate (evaluate.py:324)</text>
+          <text class="s" x="34" y="678">agent_error and empty patch → resolved = False, no grading</text></g>
+        <g class="node k-boxb" data-node="verify"><rect x="20" y="722" width="600" height="60" rx="8"/>
+          <text class="t" x="34" y="746">Container B grading</text>
+          <text class="s" x="34" y="766">fresh setup · apply patch · reset test files · apply test_patch · pytest exit 0 = resolved</text></g>
+      </svg>
+    </div>
+
+    <div class="side">
+      <div class="pane card" aria-live="polite">
+        <div class="stepbar">
+          <span class="stepcount" id="stepCount">Step 1 of 1</span>
+          <div class="controls">
+            <button type="button" id="bRestart" title="Back to step 1">Restart</button>
+            <button type="button" id="bPrev" title="Previous step (←)">← Prev</button>
+            <button type="button" id="bPlay" title="Play / pause (space)">Play</button>
+            <button type="button" id="bNext" class="primary" title="Next step (→)">Next →</button>
+          </div>
+        </div>
+        <div class="progress" id="progress"></div>
+        <h3 class="step-title" id="stepTitle"></h3>
+        <div class="step-body" id="stepBody"></div>
+        <div class="ref" id="stepRef"></div>
+        <div id="payloadWrap" hidden>
+          <div class="payload-label" id="payloadLabel"></div>
+          <pre class="payload" id="payload"></pre>
+        </div>
+      </div>
+
+      <div class="pane meters" id="meters">
+        <div class="meter"><div class="lab">Tool calls <span class="val" id="vTools"></span></div><div class="bar"><i id="mTools"></i></div></div>
+        <div class="meter"><div class="lab">Model calls (turn budget) <span class="val" id="vLlm"></span></div><div class="bar"><i id="mLlm" class="llm"></i></div></div>
+        <div class="meter"><div class="lab">Agent clock <span class="val" id="vTime"></span></div><div class="bar"><i id="mTime"></i></div></div>
+        <div class="meter"><div class="lab">Prompt size, approx. <span class="val" id="vTok"></span></div><div class="bar"><i id="mTok"></i></div></div>
+        <div class="meter"><div class="lab">Nudges in a row <span class="val" id="vNudge"></span></div><div class="dots" id="mNudge"><b></b><b></b><b></b></div></div>
+        <div class="meter"><div class="lab">Patch</div><div><span class="pill" id="vPatch"></span></div></div>
+        <div class="errline" id="vErr"></div>
+      </div>
+
+      <div class="pane ctx">
+        <div class="ctx-head"><h3>What the model is sent</h3><span class="ctx-note">The whole list is sent again on every model call. Dashed rows are harness events the model never sees.</span></div>
+        <div class="ctx-list" id="ctx"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="exit-h">
+  <h2 id="exit-h">Every way the loop ends</h2>
+  <p>The checks run in this order after each <code>run_async</code> returns (<code>agent_runner.py:920–965</code>). The first one that matches ends the loop. Exceptions can end it at any point.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Trigger</th><th>Where</th><th><code>agent_error</code></th><th>What happens next</th></tr></thead>
+    <tbody>
+      <tr><td>Text reply after <code>submit_patch</code></td><td>inside the event stream, <code>:854–864</code></td><td>none</td><td>Stored diff is graded. This is the clean exit the instructions ask for.</td></tr>
+      <tr><td><code>patch_submitted</code> when the run ends</td><td><code>:920</code></td><td>none</td><td>Same as above. Also covers a run that ended some other way after a submit.</td></tr>
+      <tr><td>Agent clock past <code>time_minutes</code></td><td><code>:924</code>, or <code>asyncio.timeout</code> anywhere</td><td>session timeout</td><td>Fallback diff. Graded if not empty.</td></tr>
+      <tr><td><code>tool_calls_used ≥ tool_calls</code></td><td><code>:932</code></td><td>tool call budget</td><td>Fallback diff. Graded if not empty.</td></tr>
+      <tr><td><code>llm_calls_used ≥ turns</code></td><td><code>:947</code>, or ADK's <code>max_llm_calls</code></td><td>turns budget</td><td>Fallback diff. Graded if not empty.</td></tr>
+      <tr><td>3 nudges sent in a row and the run ends again without submitting</td><td><code>:965</code></td><td>none at first</td><td>Fallback diff. If it is empty, the error becomes "completed execution without calling submit_patch" and the task scores 0.</td></tr>
+      <tr><td>Any other exception, such as vLLM rejecting an over-long prompt</td><td><code>:1043</code></td><td>Sandbox execution error</td><td>Fallback diff. Graded if not empty. The 5 retries in <code>ModelRetryPlugin</code> cover only 429/5xx and connection errors.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section aria-labelledby="count-h">
+  <h2 id="count-h">What each budget counts</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Budget</th><th>Counted</th><th>Not counted</th><th>Source</th></tr></thead>
+    <tbody>
+      <tr><td>Tool calls (100)</td><td><code>run_command</code>, <code>read_file</code>, <code>edit_file</code>, <code>write_file</code>, graph tools, skill scripts (<code>run_skill_script</code> goes through the same <code>check_budget</code>)</td><td><code>submit_patch</code>, <code>get_status</code> (both still check the clock), and any call the gate refuses</td><td><code>tools/base.py:72</code>, <code>context.py:468</code></td></tr>
+      <tr><td>Turns (200)</td><td>Every finished model response from the root agent or any sub-agent, including text-only replies</td><td>Tool results, harness messages, partial stream events</td><td><code>context.py:211</code>, recount at <code>agent_runner.py:880</code></td></tr>
+      <tr><td>Time (8 min)</td><td>Wall clock from <code>start_agent_session()</code>: generation, tool runtime, waits</td><td>Container setup before the first prompt, patch extraction, grading</td><td><code>agent_runner.py:780</code>, <code>:725</code></td></tr>
+      <tr><td>Context (32,768)</td><td>Not tracked by the harness. vLLM refuses a request when prompt + <code>max_output_tokens</code> exceeds the window.</td><td>Nothing is ever dropped from the history: there is no compaction in local runs and submissions cannot add callbacks</td><td>vLLM; <code>HARNESS_README §7.2</code></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section aria-labelledby="notes-h">
+  <h2 id="notes-h">Details that change how you design the agent</h2>
+  <div class="grid2">
+    <div class="note"><h3>A nudge is not a new session</h3><p>Each nudge is a new user message on the same ADK session, so the root agent runs again from its start with the whole history. A <code>SequentialAgent</code> root restarts at its first sub-agent on every nudge.</p></div>
+    <div class="note"><h3>Low-budget warning</h3><p>When the tool budget is at least 20 and 10 or fewer calls remain, every counted tool result gains a <code>budget_warning</code> field telling the model to finish and submit (<code>tools/base.py:47</code>).</p></div>
+    <div class="note"><h3>Failed commands cost twice</h3><p>A non-zero exit returns <code>CommandError</code> with the output in <code>error_message</code> and again in <code>details.stdout</code>/<code>details.stderr</code>. Each copy is capped at 5,000 characters, so one failing pytest run can add 10,000 or more characters to every later prompt.</p></div>
+    <div class="note"><h3>Command timeouts shrink near the end</h3><p><code>run_command</code> uses min(240 s, time left), with a 5 s floor. A command that times out returns <code>TimeoutExceeded</code> and the session continues (<code>tools/execution.py:31–46</code>).</p></div>
+    <div class="note"><h3>Test edits are thrown away</h3><p>The diff drops protected test and runner-config files before grading, and Container B resets every file named in <code>test_patch</code> before applying it. Only source changes reach the grader.</p></div>
+    <div class="note"><h3>Sub-agents share the gate</h3><p>Plugins and the tool context are shared, so sub-agent tool calls draw from the same 100-call budget and their model calls count against the same turn limit.</p></div>
+  </div>
+</section>
+
+<p class="foot">Source: <code>harness_reference/</code> (byte-identical to the venv install). Companion page: <code>docs/harness_map.html</code> for topology, the 32k window and tool hops.</p>
+</main>
+
+<script>
+(function(){
+const LIMITS = {tools:100, llm:200, time:480, tok:29696};
+const NODES = ['setup','prompt','llm','gate','tool','result','error','turnend','checks','nudge','extract','gate2','verify'];
+
+const SYS = "(the instruction: from your agent.yaml, with {problem_description} filled in from session.state)";
+const PROMPT = [
+"You are evaluating a software engineering task for repository Textualize/rich.",
+"",
+"Problem Statement:",
+"Notes",
+"",
+"Add support for Exception.__notes__",
+"",
+"## Task Budget (Session terminates when any budget is exhausted)",
+"- Time allowance: 8 minutes",
+"- Tool calls allowance: 100 calls",
+"- Max loop iterations: 200 turns",
+"",
+"## Execution Environment Rules",
+"- Single command timeout: 240 seconds (commands exceeding this fail without ending the session)",
+"- Command output limit: 5000 characters",
+"- File view limit: 150 lines per read_file call",
+"- File character limit: 10000 characters per read_file call",
+"- Environment is offline (no network/PyPI access). All repository and test dependencies are ALREADY pre-installed. ...",
+"",
+"## Instructions:",
+"0. All source code is under `/workspace`. Do NOT search outside `/workspace` ...",
+"1. Analyze the problem statement and any provided hints carefully ...",
+"2. Inspect existing codebase conventions and test files before making edits.",
+"3. Verify your implementation using targeted tests or inline assertions before submitting.",
+"4. Call submit_patch only after your implementation is complete and verified.",
+"5. As your final action, you must return a text-only response reporting your completion to terminate the session.",
+"",
+"## Workspace Layout",
+"The repository is located at `/workspace`. Here is the directory tree (up to 3 levels):",
+"./rich",
+"./rich/__init__.py",
+"./rich/traceback.py",
+"...  (up to 200 lines; docs/, tests/, examples/ pruned)"
+].join("\n");
+
+const NUDGE_PLAIN = "Please continue your work using the available tools, or call submit_patch when you have completed and verified your changes.";
+const NUDGE_LEN = "Your previous response reached the token limit while thinking before a tool call was completed. Do NOT repeat your analysis in thought—keep reasoning under a few sentences and emit your next tool call immediately, or call submit_patch when you have completed and verified your changes.";
+
+const base = {tools:0, llm:0, t:0, tok:0, nudges:0, patch:'none', err:''};
+const setupStep = {
+  path:['setup'], s:{},
+  title:'Container A is built; the clock is not running',
+  body:['<code>run_agent_sandbox</code> starts Container A (no network, 4 GiB, 2 CPUs) and runs the setup: stage <code>/wheels</code>, extract the repo snapshot at <code>base_commit</code> (no later commits exist), write <code>.git/info/exclude</code>, <code>pip install -e /workspace</code>, stream in test dependencies, write <code>pytest.ini</code> and <code>conftest.py</code>, then <code>git commit -m baseline</code>.',
+        'It then captures a pruned 3-level tree of <code>/workspace</code> for the prompt. None of this counts against the 8 minutes.'],
+  ref:'agent_runner.py:554–599 · container_setup.py',
+  plabel:'shell, inside Container A',
+  payload:'pip install --no-index --find-links=/wheels --no-build-isolation --no-deps -e /workspace\npython /sandbox/setup.py --fast-path Textualize/rich\ncd /workspace && git add -A && git commit -m "baseline" --allow-empty -q\ncd /workspace && find . -mindepth 1 -maxdepth 3 ... | head -200',
+  add:[]
+};
+const promptStep = {
+  path:['prompt'], s:{tok:4600},
+  title:'Your agent.yaml is compiled and the first message is built',
+  body:['<code>compile_submission</code> turns <code>agent.yaml</code> into an ADK agent, binding the declared tools to this container and skill scripts to a sandboxed executor. The session starts with <code>state = {problem_description, hints}</code>, so instructions can use <code>{problem_description}</code>.',
+        '<code>build_agent_prompt</code> writes the first user message: the issue, budgets, environment rules, six fixed instructions and the tree. Graph-tool lines appear only if the agent declares those tools and graph data exists for the repo. Then <code>start_agent_session()</code> starts the clock.'],
+  ref:'agent_runner.py:616 (compile) · :676 (state) · :317 / :700 (prompt) · :780 (clock)',
+  plabel:'first user message (abridged)',
+  payload:PROMPT,
+  add:[{r:'sys',t:SYS,k:1900},{r:'user',t:PROMPT,k:2700}]
+};
+
+function round(o){ // one model call that makes a tool call, through gate, tool and result
+  return Object.assign({path:['llm','gate','tool','result']}, o);
+}
+
+const SCENARIOS = [
+{
+  id:'submit', name:'Submits, then replies', dot:'',
+  desc:'The path the six instructions ask for: explore, edit, check, call submit_patch, then answer in text. Ends after the first run; no nudges.',
+  steps:[
+    setupStep, promptStep,
+    round({s:{llm:1,tools:1,t:9,tok:5300},
+      title:'Model call 1 → run_command',
+      body:['ADK sends the system instruction plus the whole session to vLLM. The gemma4 parser turns the model\'s <code>&lt;|tool_call&gt;</code> text into a function call.',
+            'The gate runs <code>check_budget()</code>: calls used (0) &lt; 100, turns used (1) &lt; 200, clock under 8 min. It passes and counts call 1. The command runs by <code>docker exec</code> with a timeout of min(240 s, time left); stdout and stderr are each cut to 5,000 characters. The JSON result is appended and ADK calls the model again in the same run.'],
+      ref:'tools/base.py:72 (budget_gated) · context.py:468 (check_budget) · tools/execution.py:21 (run_command)',
+      plabel:'tool call → result',
+      payload:'run_command(command="grep -n \\"class Stack\\\\|def extract\\\\|__notes__\\" rich/traceback.py")\n\n{"status": "ok", "stdout": "197:class Stack:\\n339:    def extract(\\n", "stderr": "", "exit_code": 0}',
+      add:[{r:'think',t:'Need to find where the traceback Stack is built…',k:60},{r:'call',t:'run_command  grep -n "class Stack\\|def extract\\|__notes__" rich/traceback.py',k:60},{r:'res',t:'{"status":"ok","stdout":"197:class Stack:\\n339:    def extract(\\n","exit_code":0}',k:60}]}),
+    round({s:{llm:2,tools:2,t:17,tok:7100},
+      title:'Model call 2 → read_file',
+      body:['Same route: gate passes and counts call 2. <code>read_file</code> returns at most 150 lines and 10,000 characters, without line numbers.'],
+      ref:'tools/workspace.py:88',
+      plabel:'tool call',
+      payload:'read_file(filepath="rich/traceback.py", start_line=185, end_line=215)',
+      add:[{r:'call',t:'read_file  rich/traceback.py  185–215',k:40},{r:'res',t:'{"status":"ok","filepath":"rich/traceback.py","start_line":185,"end_line":215,"content":"@dataclass\\nclass _SyntaxError:\\n    offset: int\\n ... class Stack:\\n    exc_type: str\\n ..."}',k:1700}]}),
+    round({s:{llm:3,tools:3,t:28,tok:7600},
+      title:'Model call 3 → edit_file (Stack gets notes)',
+      body:['<code>edit_file</code> looks for <code>old_string</code> exactly, then with looser whitespace ("flexible"), then as a regex, and reports which strategy matched along with a diff. The change is made on disk in <code>/workspace</code>; nothing is submitted yet.'],
+      ref:'tools/workspace.py:217',
+      plabel:'tool call',
+      payload:'edit_file(filepath="rich/traceback.py",\n  old_string="    frames: List[Frame] = field(default_factory=list)\\n",\n  new_string="    frames: List[Frame] = field(default_factory=list)\\n    notes: List[str] = field(default_factory=list)\\n")',
+      add:[{r:'call',t:'edit_file  rich/traceback.py  (+ notes field on Stack)',k:200},{r:'res',t:'{"status":"ok","occurrences":1,"strategy":"exact","diff":"@@ ... +    notes: List[str] = ..."}',k:90}]}),
+    round({s:{llm:4,tools:4,t:39,tok:8200},
+      title:'Model call 4 → edit_file (extract reads __notes__)',
+      body:['Call 4 is counted. Each result stays in the history for the rest of the task.'],
+      ref:'tools/workspace.py:217',
+      plabel:'tool call',
+      payload:'edit_file(filepath="rich/traceback.py",\n  old_string="                is_cause=is_cause,\\n            )",\n  new_string="                is_cause=is_cause,\\n                notes=getattr(exc_value, \\"__notes__\\", None) or [],\\n            )")',
+      add:[{r:'call',t:'edit_file  rich/traceback.py  (stack notes from __notes__)',k:220},{r:'res',t:'{"status":"ok","occurrences":1,"strategy":"exact","diff":"@@ ... +                notes=getattr(...)"}',k:90}]}),
+    round({s:{llm:5,tools:5,t:53,tok:8700},
+      title:'Model call 5 → run a quick check',
+      body:['A targeted check, as instruction 3 asks. The command runs against <code>/workspace</code>, so it sees the edits.'],
+      ref:'tools/execution.py:21',
+      plabel:'tool call → result',
+      payload:'run_command(command="python3 -c \\"from rich.traceback import Traceback\\ntry:\\n  1/0\\nexcept Exception as e:\\n  e.add_note(\'Hello\'); e.add_note(\'World\')\\n  print(Traceback().trace.stacks[0].notes)\\"")\n\n{"status": "ok", "stdout": "[\'Hello\', \'World\']\\n", "stderr": "", "exit_code": 0}',
+      add:[{r:'call',t:'run_command  python3 -c "...add_note... print(Traceback().trace.stacks[0].notes)"',k:120},{r:'res',t:'{"status":"ok","stdout":"[\'Hello\', \'World\']\\n","exit_code":0}',k:40}]}),
+    round({s:{llm:6,tools:5,t:58,tok:9000,patch:'sub'},
+      title:'Model call 6 → submit_patch',
+      body:['<code>submit_patch</code> is gated with <code>count_tool_call=False</code>: it checks only the clock and the counter stays at 5. It runs <code>git add -N .</code> and <code>git diff --binary</code> against the baseline, removes protected test and config files, stores the diff and sets <code>patch_submitted</code>.',
+            'The loop does not stop here. ADK calls the model again with this result. A later <code>submit_patch</code> would replace the stored diff.'],
+      ref:'tools/execution.py:76–117',
+      plabel:'tool call → result',
+      payload:'submit_patch()\n\n{"status": "ok", "patch_size": 1184, "files_changed": 1}',
+      add:[{r:'call',t:'submit_patch()',k:20},{r:'res',t:'{"status":"ok","patch_size":1184,"files_changed":1}',k:30}]}),
+    {path:['llm','turnend'], s:{llm:7,t:63,tok:9100},
+      title:'Model call 7 → text reply, run ends',
+      body:['A reply with text and no tool call is a final response. Since <code>patch_submitted</code> is true, the harness breaks out of the event stream immediately. This is the termination instruction 5 asks for.'],
+      ref:'agent_runner.py:845–864',
+      plabel:'model reply',
+      payload:'Added support for Exception.__notes__: Stack now has a notes field filled from exc_value.__notes__. Verified with a quick script; patch submitted.',
+      add:[{r:'text',t:'Added support for Exception.__notes__ … patch submitted.',k:40}]},
+    {path:['turnend','checks','extract'], s:{},
+      title:'Outer loop: first check matches, loop ends',
+      body:['After <code>run_async</code> stops, the turn count is reconciled from the session events. The first check, <code>patch_submitted</code>, ends the loop with no error. <code>stop_agent_session()</code> freezes the clock at about 1 minute.',
+            'The stored diff becomes <code>agent_patch</code>; the fallback diff is skipped. Container A is stopped.'],
+      ref:'agent_runner.py:880–920 · :1046 · :1098 (strip) · :1118',
+      add:[{r:'note',t:'harness: patch_submitted → break · agent_error = None',k:0,out:1}]},
+    {path:['extract','gate2','verify'], s:{}, outcome:'ok',
+      title:'Phase 2: graded in a fresh Container B',
+      body:['The patch is not empty, so <code>verify_task</code> runs. It rebuilds the repo from the snapshot, applies the patch (four fallback methods, from <code>git apply</code> to GNU <code>patch</code>), resets every file named in <code>test_patch</code>, applies <code>test_patch</code> and runs pytest on those files. Exit code 0 means resolved; any failure, including an apply failure, scores 0.'],
+      ref:'evaluate.py:372 · harness/verification.py:345',
+      plabel:'grader command',
+      payload:'cd /workspace && PYTHONSAFEPATH=1 python3 -m pytest tests/test_traceback.py \\\n  -p no:anyio -o timeout=0 -o norecursedirs=".* build dist venv" \\\n  -o python_classes="Test* *Test" -q\n\n→ exit 0 → resolved = True',
+      add:[{r:'note',t:'grader: tests/test_traceback.py::test_notes PASSED → resolved',k:0,out:1}]}
+  ]
+},
+{
+  id:'nudge', name:'Replies in text, never submits', dot:'fail',
+  desc:'A common small-model failure: the fix is written as text instead of a tool call. The harness nudges three times, then stops. Nothing changed on disk, so the task scores 0 without grading.',
+  steps:[
+    Object.assign({}, promptStep, {path:['setup','prompt'], title:'Setup and first message, as in the first scenario'}),
+    round({s:{llm:1,tools:1,t:8,tok:6400},
+      title:'Model call 1 → read_file',
+      body:['A normal tool round. The gate counts call 1.'],
+      ref:'tools/workspace.py:88',
+      plabel:'tool call', payload:'read_file(filepath="rich/traceback.py", start_line=185, end_line=215)',
+      add:[{r:'call',t:'read_file  rich/traceback.py  185–215',k:40},{r:'res',t:'{"status":"ok","content":"@dataclass\\nclass Stack: ..."}',k:1700}]}),
+    {path:['llm','turnend'], s:{llm:2,t:31,tok:7000},
+      title:'Model call 2 → the fix, written as text',
+      body:['The model replies with a code block and no tool call. Only tool calls change files, so nothing is applied. ADK treats the reply as final and <code>run_async</code> returns. <code>patch_submitted</code> is false, so there is no early break.'],
+      ref:'agent_runner.py:806–864',
+      plabel:'model reply',
+      payload:'Here is the fix for rich/traceback.py:\n\n```python\n@dataclass\nclass Stack:\n    ...\n    notes: List[str] = field(default_factory=list)\n```',
+      add:[{r:'text',t:'Here is the fix for rich/traceback.py: ```python ... notes: List[str] ... ```',k:180}]},
+    {path:['turnend','checks','nudge'], s:{nudges:1,tok:7030},
+      title:'Checks pass through; nudge 1',
+      body:['Not submitted, time left, calls left, turns left. This run did make a tool call, so <code>consecutive_nudges</code> resets to 0 and then goes to 1. The reply ended normally, so the plain nudge is sent as a new user message and <code>run_async</code> starts again on the same session.'],
+      ref:'agent_runner.py:962–1021',
+      plabel:'nudge text', payload:NUDGE_PLAIN,
+      add:[{r:'nudge',t:NUDGE_PLAIN,k:30}]},
+    {path:['nudge','llm','turnend','checks','nudge'], s:{llm:3,t:44,tok:7300,nudges:2},
+      title:'Model call 3 → text again; nudge 2',
+      body:['"I have provided the fix above." No tool call this run, so there is no reset: the counter goes to 2.'],
+      ref:'agent_runner.py:962–973',
+      plabel:'nudge text', payload:NUDGE_PLAIN,
+      add:[{r:'text',t:'I have provided the fix above. Please apply it.',k:20},{r:'nudge',t:NUDGE_PLAIN,k:30}]},
+    {path:['nudge','llm','turnend','checks','nudge'], s:{llm:4,t:73,tok:7400,nudges:3},
+      title:'Model call 4 → cut off while thinking; nudge 3',
+      body:['This response hit <code>max_output_tokens</code> (3,072) before any tool call, so <code>finish_reason</code> is <code>MAX_TOKENS</code> and nudge 3 uses the "token limit while thinking" text. If the cut-off text had contained an unclosed <code>&lt;|tool_call&gt;</code>, a third wording would ask for smaller edits instead.'],
+      ref:'agent_runner.py:974–1000',
+      plabel:'nudge text', payload:NUDGE_LEN,
+      add:[{r:'think',t:'(3,072 tokens of thinking, cut off)',k:0},{r:'nudge',t:NUDGE_LEN,k:60}]},
+    {path:['nudge','llm','turnend','checks','extract'], s:{llm:5,t:81,tok:7500},
+      title:'Model call 5 → text again; loop ends',
+      body:['<code>consecutive_nudges</code> is already 3, so the loop breaks without a fourth nudge. No error is set yet.'],
+      ref:'agent_runner.py:965–971',
+      add:[{r:'text',t:'The fix is complete as described above.',k:20},{r:'note',t:'harness: 3 nudges sent → break',k:0,out:1}]},
+    {path:['extract','gate2'], s:{patch:'empty',err:'Agent completed execution without calling submit_patch.'}, outcome:'fail',
+      title:'Fallback diff is empty; scored 0 without grading',
+      body:['Because nothing was submitted, the harness runs the same <code>git add -N . &amp;&amp; git diff</code> itself. The working tree is unchanged, so the patch is empty and <code>agent_error</code> is set.',
+            '<code>evaluate.py:324</code>: an error with an empty patch returns <code>resolved=False</code> at once. Container B never starts.'],
+      ref:'agent_runner.py:1054–1077 · evaluate.py:324',
+      add:[{r:'note',t:'harness: fallback diff empty → resolved = False',k:0,out:1}]}
+  ]
+},
+{
+  id:'budget', name:'Runs out of tool calls', dot:'warn',
+  desc:'Late in a long task. The warning appears at 10 calls left; at 100 the gate refuses further calls. The edits made earlier are still graded through the fallback diff.',
+  steps:[
+    round({s:{tools:90,llm:93,t:301,tok:18600},
+      title:'Call 90 → result carries a budget warning',
+      body:['The gate counts call 90. Because the budget is at least 20 and only 10 calls remain, the result gets an extra <code>budget_warning</code> field. Every counted result from here on carries it, with the number going down.'],
+      ref:'tools/base.py:47–69',
+      plabel:'tool call → result',
+      payload:'run_command(command="python3 -m pytest tests/test_traceback.py -q 2>&1 | tail -5")\n\n{"status": "ok", "stdout": "...\\n1 failed, 41 passed in 2.31s\\n", "stderr": "", "exit_code": 0,\n "budget_warning": "Only 10 tool call(s) remaining (90/100 used). Finalize your edits and call submit_patch soon."}',
+      add:[{r:'note',t:'(earlier: 89 tool calls, 92 model calls, edits already made to rich/traceback.py)',k:0,out:1},{r:'call',t:'run_command  python3 -m pytest tests/test_traceback.py -q 2>&1 | tail -5',k:40},{r:'res',t:'{"status":"ok","stdout":"1 failed, 41 passed","budget_warning":"Only 10 tool call(s) remaining (90/100 used)…"}',k:90}]}),
+    round({s:{tools:100,llm:103,t:402,tok:24300},
+      title:'Ten more rounds → all 100 calls used',
+      body:['The model keeps reading and editing. Call 100 still runs; its result says 0 calls remaining.'],
+      ref:'context.py:468',
+      plabel:'last counted result',
+      payload:'{"status": "ok", ..., "budget_warning": "Only 0 tool call(s) remaining (100/100 used). Finalize your edits and call submit_patch soon."}',
+      add:[{r:'call',t:'… 10 more calls (read_file, edit_file, run_command) …',k:5200},{r:'res',t:'{"status":"ok", … "budget_warning":"Only 0 tool call(s) remaining (100/100 used)…"}',k:500}]}),
+    {path:['llm','gate','result'], s:{llm:104,t:410,tok:24500},
+      title:'Call 101 → refused by the gate',
+      body:['<code>check_budget</code> finds 100 ≥ 100 and returns an error without running the tool or counting it. The model receives it as an ordinary tool result, so the edit is never made.',
+            'The run continues: the model can still call <code>submit_patch</code> here, because it is not counted. Calls made with no budget left also do not reset the nudge counter.'],
+      ref:'context.py:470–481 · agent_runner.py:832–839',
+      plabel:'tool call → refusal',
+      payload:'edit_file(filepath="rich/traceback.py", old_string="...", new_string="...")\n\n{"status": "error", "error_type": "BudgetExceeded", "error_message": "Tool call budget exhausted (100 calls)"}',
+      add:[{r:'call',t:'edit_file  rich/traceback.py  …',k:180},{r:'err',t:'{"status":"error","error_type":"BudgetExceeded","error_message":"Tool call budget exhausted (100 calls)"}',k:40}]},
+    {path:['llm','turnend','checks','extract'], s:{llm:105,t:415,tok:24600,err:'Agent exceeded tool call budget (100 calls)'},
+      title:'Model call 105 → text reply; tool budget ends the loop',
+      body:['The run ends on a text reply. In the checks, <code>patch_submitted</code> is false and time is left, so the tool-budget check fires: <code>agent_error</code> is set and the loop breaks. No nudge is sent.'],
+      ref:'agent_runner.py:932–945',
+      add:[{r:'text',t:'I am out of tool calls. The remaining fix would be …',k:60},{r:'note',t:'harness: tool_calls_used 100 ≥ 100 → break',k:0,out:1}]},
+    {path:['extract','gate2','verify'], s:{patch:'fallback'}, outcome:'warn',
+      title:'Fallback diff has the earlier edits; graded anyway',
+      body:['The fallback <code>git diff</code> finds the edits made before the budget ran out, and strips protected files. The patch is not empty, so Phase 2 runs even though <code>agent_error</code> is set; the error stays in the result.',
+            'Whether it resolves now depends only on the hidden tests. Calling <code>submit_patch</code> would have produced the same diff.'],
+      ref:'agent_runner.py:1054–1072 · evaluate.py:324',
+      add:[{r:'note',t:'harness: fallback diff 940 bytes → Phase 2',k:0,out:1}]}
+  ]
+},
+{
+  id:'overflow', name:'Prompt outgrows the window', dot:'fail',
+  desc:'A failing pytest run without a tail adds two 5,000-character copies of its output. The next request no longer fits in 32,768 tokens and the task ends at once.',
+  steps:[
+    round({s:{tools:41,llm:44,t:262,tok:27400},
+      title:'Call 41 → pytest fails with long output',
+      body:['pytest exits 1, so <code>run_command</code> returns <code>CommandError</code>: <code>error_message</code> holds stderr (or stdout if stderr is empty) and <code>details</code> repeats stdout and stderr. With 5,000 characters per copy, this result adds about 2,800 tokens.',
+            'The prompt was already near 27k tokens from earlier reads, which stay in the history for good.'],
+      ref:'tools/execution.py:53–67',
+      plabel:'tool call → result',
+      payload:'run_command(command="python3 -m pytest tests/ -q")\n\n{"status": "error", "error_type": "CommandError",\n "error_message": "....F.....F..  [5,000 chars]",\n "details": {"stdout": "....F.....F..  [the same 5,000 chars]", "stderr": "", "exit_code": 1}}',
+      add:[{r:'note',t:'(earlier: 40 tool calls, many full-file reads; edits already made)',k:0,out:1},{r:'call',t:'run_command  python3 -m pytest tests/ -q',k:20},{r:'err',t:'{"status":"error","error_type":"CommandError","error_message":"....F..F. [5,000 chars]","details":{"stdout":"[same 5,000 chars]",…}}',k:2800}]}),
+    {path:['llm','error'], s:{tok:30200,err:'Sandbox execution error: … maximum context length is 32768 tokens … 3072 output tokens … at least 30,2xx input tokens'},
+      title:'Next model call is rejected; the exception ends the loop',
+      body:['The request is about 30,200 prompt tokens plus <code>max_tokens</code> 3,072, which is over 32,768, so vLLM returns 400. <code>ModelRetryPlugin</code> retries only 429, 5xx and connection errors, so the exception leaves <code>run_async</code> and is caught as a sandbox execution error.',
+            'Nothing shrinks the history first. The README\'s compaction uses <code>token_threshold</code> 32,768, which no accepted request can reach, and the local CLI does not set it at all.'],
+      ref:'agent_runner.py:1039–1043 · adk_eval_core/plugins/retry_plugin.py:54',
+      plabel:'error',
+      payload:'BadRequestError 400: This model\'s maximum context length is 32768 tokens. However, you requested 3072 output tokens and your prompt contains at least 29697 input tokens …',
+      add:[{r:'note',t:'harness: exception from run_async → agent_error set',k:0,out:1}]},
+    {path:['error','extract','gate2','verify'], s:{patch:'fallback'}, outcome:'warn',
+      title:'Fallback diff; graded only if files changed',
+      body:['The fallback diff still runs after the exception. Here the agent had edited files, so Phase 2 grades them. A task that overflows before any edit scores 0 without grading.'],
+      ref:'agent_runner.py:1054–1077',
+      add:[{r:'note',t:'harness: fallback diff not empty → Phase 2',k:0,out:1}]}
+  ]
+},
+{
+  id:'timeout', name:'Clock runs out', dot:'warn',
+  desc:'With half a minute left, a command gets a shortened timeout, and then the session timer fires during the next model call.',
+  steps:[
+    round({s:{tools:63,llm:70,t:480,tok:21000},
+      title:'Call 63 → command gets only the time left',
+      body:['At 7:31 on the agent clock, 29 s remain. <code>run_command</code> uses min(240 s, 29 s) as its timeout. The test run takes longer, so the command is killed and returns <code>TimeoutExceeded</code>; the session itself goes on.'],
+      ref:'tools/execution.py:31–50',
+      plabel:'tool call → result',
+      payload:'run_command(command="python3 -m pytest tests/test_traceback.py -q")\n\n{"status": "error", "error_type": "TimeoutExceeded", "error_message": "Command timed out after 29 seconds"}',
+      add:[{r:'note',t:'(earlier: 62 tool calls over 7.5 minutes; edits already made)',k:0,out:1},{r:'call',t:'run_command  python3 -m pytest tests/test_traceback.py -q',k:20},{r:'err',t:'{"status":"error","error_type":"TimeoutExceeded","error_message":"Command timed out after 29 seconds"}',k:30}]}),
+    {path:['llm','error'], s:{llm:71,t:480,err:'Agent exceeded session timeout (8 min)'},
+      title:'The session timer fires during the next model call',
+      body:['The whole loop runs inside <code>asyncio.timeout(time_minutes × 60)</code>, measured from <code>start_agent_session()</code>. It raises <code>TimeoutError</code> wherever the loop is waiting; here, in the middle of generation.'],
+      ref:'agent_runner.py:722–726 · :1026–1031',
+      add:[{r:'note',t:'harness: TimeoutError → agent_error set',k:0,out:1}]},
+    {path:['error','extract','gate2','verify'], s:{patch:'fallback'}, outcome:'warn',
+      title:'Fallback diff; graded if files changed',
+      body:['Same as the other error paths: the edits on disk are collected with <code>git diff</code> and graded. Setup time before the prompt and grading time after the loop never count toward the 8 minutes.'],
+      ref:'agent_runner.py:1054–1077',
+      add:[{r:'note',t:'harness: fallback diff not empty → Phase 2',k:0,out:1}]}
+  ]
+}
+];
+
+// ---------- state ----------
+let sc = 0, st = 0, playing = null, anim = [];
+const $ = id => document.getElementById(id);
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function stateAt(scen, idx){
+  const s = Object.assign({}, base);
+  for(let i=0;i<=idx;i++) Object.assign(s, scen.steps[i].s || {});
+  return s;
+}
+function fmtTime(sec){ sec=Math.min(sec,LIMITS.time); const m=Math.floor(sec/60), s=Math.round(sec%60); return m+':'+String(s).padStart(2,'0'); }
+
+function renderPicker(){
+  const box = $('scenarios'); box.innerHTML='';
+  SCENARIOS.forEach((s,i)=>{
+    const b=document.createElement('button'); b.type='button';
+    b.setAttribute('aria-pressed', i===sc ? 'true':'false');
+    const d=document.createElement('span'); d.className='dot '+s.dot; b.appendChild(d);
+    b.appendChild(document.createTextNode(s.name));
+    b.addEventListener('click',()=>{ selectScenario(i, true); });
+    box.appendChild(b);
+  });
+  $('scenDesc').textContent = SCENARIOS[sc].desc;
+}
+
+function selectScenario(i, setHash){
+  stop(); sc=i; st=0; renderPicker(); render();
+  if(setHash){ try{ history.replaceState(null,'','#'+SCENARIOS[i].id); }catch(e){} }
+}
+
+function clearDiagram(){
+  anim.forEach(clearTimeout); anim=[];
+  document.querySelectorAll('svg .node').forEach(n=>n.classList.remove('active','visited'));
+  document.querySelectorAll('svg .edge').forEach(e=>e.classList.remove('on'));
+}
+function lightDiagram(path){
+  clearDiagram();
+  const delay = reduce ? 0 : 280;
+  path.forEach((n,i)=>{
+    anim.push(setTimeout(()=>{
+      document.querySelectorAll('svg .node.active').forEach(x=>{x.classList.remove('active'); x.classList.add('visited');});
+      const g=document.querySelector('svg .node[data-node="'+n+'"]'); if(g) g.classList.add('active');
+      if(i>0){ const e=document.getElementById('e-'+path[i-1]+'-'+n); if(e) e.classList.add('on'); }
+    }, i*delay));
+  });
+}
+
+function bar(el, v, max, warnAt, failAt){
+  el.style.width = Math.min(100, v/max*100)+'%';
+  el.classList.toggle('warn', warnAt!=null && v>=warnAt && !(failAt!=null && v>=failAt));
+  el.classList.toggle('fail', failAt!=null && v>=failAt);
+}
+
+function render(){
+  const scen=SCENARIOS[sc], step=scen.steps[st], s=stateAt(scen,st);
+  $('stepCount').textContent='Step '+(st+1)+' of '+scen.steps.length;
+  $('stepTitle').textContent=step.title;
+  $('stepBody').innerHTML=step.body.map(p=>'<p>'+p+'</p>').join('');
+  $('stepRef').innerHTML = step.ref ? 'Source: <code>'+step.ref.replace(/</g,'&lt;')+'</code>' : '';
+  if(step.payload){ $('payloadWrap').hidden=false; $('payloadLabel').textContent=step.plabel||''; $('payload').textContent=step.payload; }
+  else $('payloadWrap').hidden=true;
+
+  // progress
+  const pr=$('progress'); pr.innerHTML='';
+  scen.steps.forEach((x,i)=>{ const b=document.createElement('b'); b.tabIndex=0; b.title='Step '+(i+1)+': '+x.title;
+    b.className = i<st?'done':(i===st?'cur':''); b.addEventListener('click',()=>{stop(); st=i; render();});
+    b.addEventListener('keydown',ev=>{ if(ev.key==='Enter'||ev.key===' '){ev.preventDefault(); stop(); st=i; render();} });
+    pr.appendChild(b); });
+  $('bPrev').disabled = st===0; $('bNext').disabled = st===scen.steps.length-1;
+  $('bPlay').textContent = playing ? 'Pause' : (st===scen.steps.length-1 ? 'Replay' : 'Play');
+
+  // meters
+  $('vTools').textContent=s.tools+' / '+LIMITS.tools; bar($('mTools'), s.tools, LIMITS.tools, 90, 100);
+  $('vLlm').textContent=s.llm+' / '+LIMITS.llm; bar($('mLlm'), s.llm, LIMITS.llm);
+  $('vTime').textContent=fmtTime(s.t)+' / 8:00'; bar($('mTime'), s.t, LIMITS.time, 420, 480);
+  $('vTok').textContent=(s.tok/1000).toFixed(1)+'k / 29.7k'; bar($('mTok'), s.tok, LIMITS.tok, 24000, LIMITS.tok+1);
+  $('vNudge').textContent=s.nudges+' / 3';
+  [...$('mNudge').children].forEach((b,i)=>b.classList.toggle('on', i<s.nudges));
+  const p=$('vPatch');
+  const pmap={none:['not submitted',''],sub:['submitted · 1,184 bytes','ok'],fallback:['fallback diff · from disk','warn'],empty:['empty','fail']};
+  p.textContent=pmap[s.patch][0]; p.className='pill '+pmap[s.patch][1];
+  if(step.outcome){
+    const o={ok:['resolved = True (tests pass)','ok'],warn:['graded in Phase 2','warn'],fail:['resolved = False, no grading','fail']}[step.outcome];
+    p.textContent += '  →  '+o[0]; p.className='pill '+o[1];
+  }
+  $('vErr').textContent = s.err ? 'agent_error: '+s.err : '';
+
+  // context list
+  const list=$('ctx'); list.innerHTML='';
+  const labels={sys:'system',user:'user · harness',think:'model · thought',call:'model · tool call',res:'tool result',err:'tool error',text:'model · text',nudge:'user · nudge',note:'harness'};
+  for(let i=0;i<=st;i++){
+    (scen.steps[i].add||[]).forEach(m=>{
+      const d=document.createElement('div'); d.className='msg r-'+m.r+(i===st?' new':'')+(m.out?' outside':'');
+      const r=document.createElement('span'); r.className='role'; r.textContent=labels[m.r]; d.appendChild(r);
+      const t=document.createElement('div'); t.className='txt'; t.textContent=m.r==='user'&&m.t.length>400? m.t.slice(0,400)+' …' : m.t; d.appendChild(t);
+      if(!m.out && m.k){ const k=document.createElement('span'); k.className='tok'; k.textContent='≈ '+m.k.toLocaleString()+' tokens'+(m.r==='think'?' (resent only with include_thoughts: true)':''); d.appendChild(k); }
+      list.appendChild(d);
+    });
+  }
+  list.scrollTop=list.scrollHeight;
+  lightDiagram(step.path);
+}
+
+function next(){ const n=SCENARIOS[sc].steps.length; if(st<n-1){ st++; render(); } else stop(); }
+function prev(){ if(st>0){ st--; render(); } }
+function stop(){ if(playing){ clearInterval(playing); playing=null; } const b=$('bPlay'); if(b) b.textContent = 'Play'; }
+function play(){
+  if(playing){ stop(); render(); return; }
+  if(st===SCENARIOS[sc].steps.length-1){ st=0; }
+  playing=setInterval(()=>{ if(st>=SCENARIOS[sc].steps.length-1){ stop(); render(); } else next(); }, 3200);
+  render();
+}
+
+$('bNext').addEventListener('click',()=>{stop(); next();});
+$('bPrev').addEventListener('click',()=>{stop(); prev();});
+$('bPlay').addEventListener('click',play);
+$('bRestart').addEventListener('click',()=>{stop(); st=0; render();});
+document.addEventListener('keydown',e=>{
+  if(e.target.closest && e.target.closest('input,textarea')) return;
+  if(e.key==='ArrowRight'){ stop(); next(); }
+  else if(e.key==='ArrowLeft'){ stop(); prev(); }
+});
+
+function fromHash(){
+  const h=(location.hash||'').slice(1);
+  const i=SCENARIOS.findIndex(s=>s.id===h);
+  selectScenario(i>=0?i:0, false);
+}
+window.addEventListener('hashchange', fromHash);
+fromHash();
+})();
+</script>

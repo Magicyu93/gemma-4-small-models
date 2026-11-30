@@ -1,0 +1,10 @@
+# include_thoughts: false -> adk_submission strips thought parts before they enter session history,
+# so earlier reasoning is not re-sent on every call (Gemma's template otherwise replays every thought
+# after the last user turn, which caused most context-window overflows in igor_v2).
+# thinking_budget > 0 still turns thinking ON (chat_template_kwargs.enable_thinking=true) and caps it.
+temperature: 0.2
+top_p: 0.95
+max_output_tokens: 6144
+thinking_config:
+  thinking_budget: 3072
+  include_thoughts: false

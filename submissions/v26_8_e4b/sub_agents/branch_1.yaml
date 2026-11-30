@@ -1,0 +1,8 @@
+# v26: one attempt = locate_1 (finds the place, no edit tool) then attempt_1 (fixes it, starting with a clean history,
+# the locate agent's three-line answer and setup's summary of what was viewed).
+name: branch_1
+agent_class: SequentialAgent
+description: One attempt to fix the issue in its own copy of the repository.
+sub_agents:
+  - config_path: locate_1.yaml
+  - config_path: attempt_1.yaml

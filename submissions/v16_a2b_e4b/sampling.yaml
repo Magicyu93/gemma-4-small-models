@@ -1,0 +1,8 @@
+# include_thoughts: false strips thoughts from history (the chat template otherwise replays them -> overflows);
+# thinking_budget > 0 keeps thinking on and is enforced by vLLM. prompt + max_output_tokens must be <= 32768.
+temperature: 0.2
+top_p: 0.95
+max_output_tokens: 3072
+thinking_config:
+  thinking_budget: 1024
+  include_thoughts: false

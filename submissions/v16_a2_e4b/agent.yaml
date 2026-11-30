@@ -1,0 +1,15 @@
+# v16 A2 (2026-11-22, docs/v16_plan.md): A1 + verification helpers (guide principle 5).
+# tests: picks the existing test files that import the changed modules, runs them like the grader (python3 -m pytest,
+# prepend import mode), reruns failures on the original code (git archive HEAD) and reports only NEW failures.
+# review: the patch as graded, with flags (does not parse, scratch files in /workspace, test/config files, prints).
+name: swe_agent
+model: gemma-4-e4b-it-qat-w4a16-ct
+description: Fixes one issue in a Python repository.
+instruction: !include system.md
+tools:
+  - run_command
+  - submit_patch
+  - get_status
+skills:
+  - skills/tools/scripts   # skill `scripts`: scripts/setup.py installs search, view, edit, insert, undo, tests, review
+generate_content_config: !include sampling.yaml

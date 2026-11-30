@@ -1,0 +1,26 @@
+# v15 (2026-11-21, docs/v15_plan.md): v14 + the planner's repro runs with call tracing (/tmp/trace.py: REACH,
+# SELF-ERROR), a DIAGNOSIS block in the plan, plan_loop (planner reruns once without a REPRO: line), and check.py
+# trust levels for the repro, before/after output, expected test breaks as warnings, PASS verified / not verified.
+# v14 (2026-11-20, designed with the user after the v13 sanity runs): explore (parallel) -> plan -> execute (loop) -> submit.
+# Changes from v13:
+# - explore is a ParallelAgent: test_scout (whole test suite + related test files) and locator (search, find, read)
+#   run at the same time in separate branches. v13's single explorer waited for the suite inside its first response
+#   (8-12 s on fastapi, up to 75 s on slow repos) before it could read anything.
+# - No new test files (user: they confuse the workflow). The planner instead confirms the issue with a plain script
+#   /tmp/repro.py (never in the repo), run on a clean copy of the original code by the repro skill. check.py uses it
+#   as a gate only when it reproduced: it must fail on the original code and pass with the patch. A repro that does
+#   not reproduce is reported and ignored, so it can never block the executor (v13 sanity3 14077: a behaviour test
+#   that passed before the fix made every check FAIL until the context overflowed).
+# - find.py and the new show.py run through run_command (/tmp/find.py, /tmp/show.py, copied by the locator's
+#   install skill). 32 of 54 find skill calls in v11-v13 lost skill_name: the model writes keys alphabetically and
+#   often closes the call after the positional_args list. Every skill call left takes no list argument
+#   (that shape kept skill_name in 92/92 calls). show.py prints several file ranges in one call.
+# - Every agent's skill is named `scripts` (the model reads the scripts/ of file_path as the skill name).
+name: swe_agent
+agent_class: SequentialAgent
+description: Explores the code and tests in parallel, plans the fix, executes and checks it in a loop, then submits it.
+sub_agents:
+  - config_path: sub_agents/explore.yaml
+  - config_path: sub_agents/plan_loop.yaml
+  - config_path: sub_agents/execute_loop.yaml
+  - config_path: sub_agents/submitter.yaml

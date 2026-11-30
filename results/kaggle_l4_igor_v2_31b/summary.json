@@ -1,0 +1,14 @@
+{
+ "tasks": 50,
+ "resolved": 15,
+ "errors": 8,
+ "gradeable_correct_deps": {
+  "tasks": 50,
+  "resolved": 15
+ },
+ "valid47": {
+  "tasks": 17,
+  "resolved": 4
+ },
+ "env": "kaggle (private kernel, competition wheels, subprocess sandbox, 4x L4)"
+}

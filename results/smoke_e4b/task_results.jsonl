@@ -1,0 +1,1 @@
+{"instance_id": "rich_3905", "repo": "Textualize/rich", "resolved": true, "agent_patch_size": 521, "test_exit_code": 0, "duration_seconds": 43.89, "error": null, "tool_calls": 8, "total_llm_calls": 13, "task_index": 1}

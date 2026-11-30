@@ -1,0 +1,16 @@
+# v7: include_thoughts: true -> thoughts stay in session history and Gemma's template replays them on
+# every later call, so the model keeps its own reasoning (and traces record what it actually sees).
+# The cost is context: the harness has no compaction and submissions cannot register callbacks, so an
+# overflow ends the task, and every thought token is paid again as prompt on every later call.
+# thinking_budget 1024 (was 2048, v6 3072): enforced by vLLM's thinking_token_budget logits processor
+# (the scorer's gemma4 reasoning_config is set), which forces the end of thinking and lets the tool call
+# follow, so the call itself is not cut. igor_v2 (thoughts on, budget 4096): median thought ~180 tokens,
+# p90 ~850, so 1024 cuts only the longest ~7%, which were mostly restating code and speculating.
+# max_output_tokens 3072 (was 4096): 1024 thinking + 2048 for the tool call (v6 call args p90 ~1.2k chars,
+# ~350 tokens), and frees 1k more prompt tokens (vLLM requires prompt + max_output <= 32768).
+temperature: 0.2
+top_p: 0.95
+max_output_tokens: 3072
+thinking_config:
+  thinking_budget: 1024
+  include_thoughts: true

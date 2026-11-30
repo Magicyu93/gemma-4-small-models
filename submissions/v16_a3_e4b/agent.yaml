@@ -1,0 +1,15 @@
+# v16 A3 (2026-11-22, docs/v16_plan.md): A2 + cost-aware control inside the tools (guide principle 4).
+# Every command ends with "[XmYYs of 8m used; NEXT STEP]" (stage from the working tree and /tmp/swe flags: edit by 4 min,
+# tests after an edit, review after tests, submit at < 90 s left). Identical view (same file state) or search calls
+# get a one-line notice instead of the same output again (loop guard). Prompt: one paragraph added.
+name: swe_agent
+model: gemma-4-e4b-it-qat-w4a16-ct
+description: Fixes one issue in a Python repository.
+instruction: !include system.md
+tools:
+  - run_command
+  - submit_patch
+  - get_status
+skills:
+  - skills/tools/scripts   # skill `scripts`: scripts/setup.py installs search, view, edit, insert, undo, tests, review
+generate_content_config: !include sampling.yaml

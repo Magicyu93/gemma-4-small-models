@@ -1,0 +1,13 @@
+{
+  "total_tasks": 4,
+  "resolved": 0,
+  "resolution_rate": 0.0,
+  "by_repo": {
+    "Textualize/rich": {
+      "total": 4,
+      "resolved": 0,
+      "rate": 0.0
+    }
+  },
+  "errors": 1
+}

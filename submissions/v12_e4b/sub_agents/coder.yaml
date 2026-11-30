@@ -1,0 +1,18 @@
+# v12 coder: runs after the planner and the todo_writer. Its instruction renders {plan?} on every model call, so
+# the plan is always in view (and updated when a nudge makes the planner revise it). It holds the real
+# submit_patch (no reviewer in v12). include_contents default: it sees the task message and the planner's
+# searches and reads (as "For context: [planner] ...", without the planner's thoughts).
+name: coder
+model: gemma-4-e4b-it-qat-w4a16-ct
+description: Implements the plan, checks it and submits the patch.
+instruction: !include coder.md
+disallow_transfer_to_parent: true
+disallow_transfer_to_peers: true
+tools:
+  - run_command
+  - read_file
+  - edit_file
+  - submit_patch
+skills:
+  - skills/check   # scripts/check.py: compile/import/existing tests + the todo list with done marks
+generate_content_config: !include coder_sampling.yaml

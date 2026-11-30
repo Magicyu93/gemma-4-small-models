@@ -1,0 +1,16 @@
+# v18 coder = v16 A4's agent (same tools, skill and sampling) with a shorter prompt. The skill stays as a fallback
+# for the rare task where the setup agent replied without running setup.
+name: coder
+model: gemma-4-e4b-it-qat-w4a16-ct
+description: Fixes one issue in a Python repository.
+instruction: !include coder.md
+disallow_transfer_to_parent: true
+disallow_transfer_to_peers: true
+tools:
+  - run_command
+  - edit_file
+  - submit_patch
+  - get_status
+skills:
+  - skills/tools/scripts   # skill `scripts`: scripts/setup.py (already run by the setup agent)
+generate_content_config: !include sampling.yaml

@@ -1,0 +1,10 @@
+# One attempt as 3 agents in a row with the same prompt, copy and skill. A text reply ends an agent (there is
+# no nudge inside a ParallelAgent); the next one starts with a clean history, runs setup.py, which prints where
+# the attempt stands, and goes on. When the work is finished it only replies DONE.
+name: branch_2
+agent_class: SequentialAgent
+description: One attempt to fix the issue in its own copy of the repository.
+sub_agents:
+  - config_path: attempt_2.yaml
+  - config_path: attempt_2b.yaml
+  - config_path: attempt_2c.yaml

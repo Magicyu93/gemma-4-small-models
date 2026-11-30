@@ -1,0 +1,12 @@
+# v18 (2026-11-24, docs/v18_plan.md): v16 A4 split into agents run in order: prepare, prepare_check (backstop), coder.
+# 1. prepare: only the skill, no shell. It runs scripts/setup.py, which installs search/view/tests/review (as in A4)
+#    and now also runs the existing test suite once on the unchanged code (40 s cap) and prints how the results look.
+#    In A4, setup was not the first call in 11/13 tasks per run (8/9 never ran it) -> "command not found" loops.
+# 2. coder: A4's agent with a shorter prompt (user: keep prompts short); it sees the setup output in its history.
+name: swe_agent
+agent_class: SequentialAgent
+description: Installs the helper commands and runs the existing tests, then fixes the issue.
+sub_agents:
+  - config_path: sub_agents/prepare.yaml
+  - config_path: sub_agents/prepare_check.yaml   # backstop: runs setup if prepare didn't
+  - config_path: sub_agents/coder.yaml

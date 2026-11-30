@@ -1,0 +1,2 @@
+{"instance_id": "fastapi_11355", "repo": "fastapi/fastapi", "resolved": false, "agent_patch_size": 574, "test_exit_code": 2, "duration_seconds": 110.06, "error": null, "tool_calls": 12, "total_llm_calls": 18, "task_index": 1, "env_folder": "fastapi-556ad7b2c8"}
+{"instance_id": "fastapi_14077", "repo": "fastapi/fastapi", "resolved": false, "agent_patch_size": 1615, "test_exit_code": 2, "duration_seconds": 98.78, "error": null, "tool_calls": 14, "total_llm_calls": 21, "task_index": 1, "env_folder": "fastapi-89aaabd020"}

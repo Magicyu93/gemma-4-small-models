@@ -1,0 +1,126 @@
+{
+ "passes: never runs the fixed function": [
+  "rich_2943",
+  "requests_7433",
+  "fastapi_14459",
+  "fastapi_15661",
+  "fastapi_14303",
+  "fastapi_14361",
+  "requests_7427",
+  "fastapi_14794",
+  "rich_3942",
+  "fastapi_14791",
+  "requests_7309",
+  "rich_3905",
+  "requests_6629",
+  "rich_4075",
+  "rich_3469",
+  "fastapi_14455",
+  "fastapi_14077",
+  "fastapi_15589"
+ ],
+ "fails both: never runs the fixed function": [
+  "rich_3105",
+  "fastapi_14487",
+  "rich_3472",
+  "rich_4079",
+  "fastapi_14583",
+  "requests_6592",
+  "fastapi_14258",
+  "rich_3935",
+  "rich_3130",
+  "requests_7502",
+  "fastapi_14246",
+  "fastapi_14266",
+  "rich_3953",
+  "fastapi_15763"
+ ],
+ "fails both: mistake in the test (import/name)": [
+  "rich_3506",
+  "rich_3882",
+  "fastapi_14371",
+  "fastapi_15785",
+  "fastapi_13920",
+  "fastapi_14978",
+  "fastapi_14616",
+  "httpx_3672",
+  "rich_3676",
+  "fastapi_14485",
+  "fastapi_14986"
+ ],
+ "fails both: runs the fixed code, expects something the real fix does not do": [
+  "fastapi_14479",
+  "rich_3718",
+  "fastapi_15588",
+  "fastapi_15280",
+  "fastapi_14419",
+  "fastapi_14099"
+ ],
+ "valid": [
+  "fastapi_14356",
+  "fastapi_14297",
+  "rich_4077",
+  "fastapi_14463",
+  "fastapi_14953",
+  "fastapi_14492"
+ ],
+ "passes: runs the fixed code, asserts something already true": [
+  "rich_3064",
+  "rich_3454",
+  "fastapi_13207",
+  "fastapi_14482",
+  "fastapi_14186",
+  "fastapi_14262",
+  "fastapi_15745",
+  "requests_6589",
+  "fastapi_14448",
+  "rich_3296",
+  "rich_3061",
+  "fastapi_14873",
+  "rich_3480",
+  "requests_6644"
+ ],
+ "passes: catches its own error and exits 0": [
+  "rich_3043",
+  "rich_3486",
+  "fastapi_14786"
+ ],
+ "fails both: mistake in the test (syntax/other)": [
+  "fastapi_13786",
+  "rich_3470",
+  "requests_6757",
+  "rich_3934",
+  "fastapi_14962",
+  "rich_3471",
+  "fastapi_9555",
+  "fastapi_14512",
+  "requests_7205",
+  "fastapi_14458"
+ ],
+ "passes: runs the fixed code, asserts nothing": [
+  "fastapi_14605",
+  "fastapi_11194",
+  "rich_3180",
+  "fastapi_14964",
+  "fastapi_15030",
+  "rich_3938"
+ ],
+ "inverted": [
+  "rich_3782",
+  "fastapi_15800"
+ ],
+ "fails both: runs the fixed code, other error (ValueError)": [
+  "rich_2725",
+  "rich_4076"
+ ],
+ "fails both: runs the fixed code, other error (AttributeError)": [
+  "fastapi_13713"
+ ],
+ "fails both: runs the fixed code, other error (exit-nonzero)": [
+  "rich_3894",
+  "rich_3521"
+ ],
+ "fails both: runs the fixed code, other error (NotRenderableError)": [
+  "rich_3518"
+ ]
+}
